@@ -290,10 +290,17 @@
           <input id="inputCustomTopic" type="text" placeholder="जैसे: रोज़मर्रा की बातचीत, गाँव, स्कूल, बाज़ार, नौकरी..." class="w-full text-sm px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
 
-        <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
-          <button id="btnClearKey" type="button" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
-            API Key हटाएँ
-          </button>
+        <div id="apiTestResult" class="hidden p-2.5 rounded-lg text-xs font-medium border"></div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+          <div class="flex items-center gap-1.5">
+            <button id="btnTestApiKey" type="button" class="px-3 py-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold transition">
+              🔍 Key टेस्ट करें
+            </button>
+            <button id="btnClearKey" type="button" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+              हटाएँ
+            </button>
+          </div>
           <button id="btnSaveSettings" type="button" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold transition">
             स्थायी रूप से सेव करें
           </button>
@@ -960,6 +967,10 @@
       latestTranscript: "",
       results: {},
       weakWords: {},
+      historyByDate: {},
+      recordings: {},
+      recordingSeq: 0,
+      reportFilter: { mode: "today", fromDate: "", toDate: "" },
       geminiApiKey: DEFAULT_GEMINI_API_KEY,
       studentName: "",
       customTopic: "",
@@ -1020,6 +1031,8 @@
       inputCustomTopic: document.getElementById("inputCustomTopic"),
       btnSaveSettings: document.getElementById("btnSaveSettings"),
       btnClearKey: document.getElementById("btnClearKey"),
+      btnTestApiKey: document.getElementById("btnTestApiKey"),
+      apiTestResult: document.getElementById("apiTestResult"),
       toast: document.getElementById("toast")
     };
 
@@ -1158,6 +1171,106 @@
       return candidates.find(t => MediaRecorder.isTypeSupported(t)) || "";
     }
 
+    async function convertBlobToWav(blob) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return { blob, mimeType: (blob.type || "audio/webm").split(";")[0] };
+        const ctx = new AudioCtx();
+        const arrayBuf = await blob.arrayBuffer();
+        const audioBuf = await ctx.decodeAudioData(arrayBuf);
+        const targetRate = 16000;
+        const offline = new OfflineAudioContext(1, Math.ceil(audioBuf.duration * targetRate), targetRate);
+        const src = offline.createBufferSource();
+        src.buffer = audioBuf;
+        src.connect(offline.destination);
+        src.start(0);
+        const rendered = await offline.startRendering();
+        try { ctx.close(); } catch (e) {}
+
+        const samples = rendered.getChannelData(0);
+        const wavBuf = new ArrayBuffer(44 + samples.length * 2);
+        const view = new DataView(wavBuf);
+        const writeStr = (off, str) => { for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i)); };
+        writeStr(0, "RIFF");
+        view.setUint32(4, 36 + samples.length * 2, true);
+        writeStr(8, "WAVE");
+        writeStr(12, "fmt ");
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, 1, true);
+        view.setUint32(24, targetRate, true);
+        view.setUint32(28, targetRate * 2, true);
+        view.setUint16(32, 2, true);
+        view.setUint16(34, 16, true);
+        writeStr(36, "data");
+        view.setUint32(40, samples.length * 2, true);
+        let offset = 44;
+        for (let i = 0; i < samples.length; i++, offset += 2) {
+          const clamped = Math.max(-1, Math.min(1, samples[i]));
+          view.setInt16(offset, clamped < 0 ? clamped * 0x8000 : clamped * 0x7fff, true);
+        }
+        return { blob: new Blob([wavBuf], { type: "audio/wav" }), mimeType: "audio/wav" };
+      } catch (e) {
+        return { blob, mimeType: (blob.type || state.recordedMimeType || "audio/webm").split(";")[0] };
+      }
+    }
+
+    const GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-2.0-flash"];
+
+    async function callGeminiWithFallback(apiKey, parts, expectJson = true) {
+      const cleanKey = String(apiKey || "").trim();
+      if (!cleanKey) throw new Error("API Key खाली है। कृपया सेटिंग्स में Gemini API Key डालें।");
+      let lastError = "अज्ञात त्रुटि";
+
+      for (const model of GEMINI_MODELS) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(cleanKey)}`;
+        const body = { contents: [{ parts }] };
+        if (expectJson) body.generationConfig = { responseMimeType: "application/json" };
+
+        let resp;
+        try {
+          resp = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body)
+          });
+        } catch (netErr) {
+          throw new Error("इंटरनेट कनेक्शन या नेटवर्क त्रुटि: " + (netErr.message || "Failed to fetch"));
+        }
+
+        const data = await resp.json().catch(() => ({}));
+        if (resp.ok) {
+          const text = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+          if (!text) {
+            lastError = "AI से खाली उत्तर मिला।";
+            continue;
+          }
+          return { text, model };
+        }
+
+        const apiMsg = data.error?.message || `HTTP ${resp.status}`;
+        lastError = apiMsg;
+
+        // If API key itself is invalid/expired/blocked, stop immediately instead of retrying other models
+        if (resp.status === 400 && /api key|invalid/i.test(apiMsg)) {
+          throw new Error("API Key गलत या अमान्य है (" + apiMsg + ")। कृपया Google AI Studio से सही Key कॉपी करें।");
+        }
+        if (resp.status === 403) {
+          throw new Error("API Key को अनुमति नहीं है (403: " + apiMsg + ")।");
+        }
+        // For 404 (model unavailable) or 429 (quota/rate limit), automatically try next model
+        if (resp.status === 404 || resp.status === 429 || resp.status >= 500) {
+          continue;
+        }
+        throw new Error(`API त्रुटि (${resp.status}): ${apiMsg}`);
+      }
+
+      if (/quota|429|rate/i.test(lastError)) {
+        throw new Error("आज की मुफ़्त API लिमिट (Quota) पूरी हो गई है। कुछ मिनट बाद या नई API Key से प्रयास करें। (" + lastError + ")");
+      }
+      throw new Error("Gemini API से उत्तर नहीं मिला: " + lastError);
+    }
+
     function updateAiModeUI() {
       const todayLabel = getHindiTodayLabel();
       if (state.geminiApiKey) {
@@ -1217,18 +1330,7 @@ Return ONLY valid JSON (no markdown fences) as an array of 10 objects:
 ]`;
 
         try {
-          const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.geminiApiKey)}`;
-          const resp = await fetch(url, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: prompt }] }],
-              generationConfig: { responseMimeType: "application/json" }
-            })
-          });
-          if (!resp.ok) throw new Error("API status " + resp.status);
-          const data = await resp.json();
-          const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+          const { text: rawText } = await callGeminiWithFallback(state.geminiApiKey, [{ text: prompt }], true);
           const cleaned = rawText.replace(/```json|```/g, "").trim();
           const parsed = JSON.parse(cleaned);
           if (!Array.isArray(parsed) || parsed.length < 5) throw new Error("Invalid format");
@@ -1366,8 +1468,9 @@ Return ONLY valid JSON (no markdown fences) as an array of 10 objects:
     }
 
     async function evaluateAudioWithGemini(sentenceObj, audioBlob, fallbackTranscript, durationSec) {
-      const base64Audio = await blobToBase64(audioBlob);
-      const mimeType = (audioBlob.type || state.recordedMimeType || "audio/webm").split(";")[0];
+      const converted = await convertBlobToWav(audioBlob);
+      const base64Audio = await blobToBase64(converted.blob);
+      const mimeType = converted.mimeType;
 
       const prompt = `You are a warm, patient, expert English pronunciation coach for a 12th-pass Hindi-medium Indian student.
 The student was asked to read this exact English sentence aloud:
@@ -1398,24 +1501,14 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
   ]
 }`;
 
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.geminiApiKey)}`;
-      const resp = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{
-            parts: [
-              { text: prompt },
-              { inlineData: { mimeType, data: base64Audio } }
-            ]
-          }],
-          generationConfig: { responseMimeType: "application/json" }
-        })
-      });
-
-      if (!resp.ok) throw new Error("Gemini Audio API error " + resp.status);
-      const data = await resp.json();
-      const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      const { text: rawText } = await callGeminiWithFallback(
+        state.geminiApiKey,
+        [
+          { text: prompt },
+          { inlineData: { mimeType, data: base64Audio } }
+        ],
+        true
+      );
       const parsed = JSON.parse(rawText.replace(/```json|```/g, "").trim());
 
       const mistakesMap = {};
@@ -1486,12 +1579,19 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
       return wrapper;
     }
 
-    function appendUserMessage(spokenText, audioUrl) {
+    function appendUserMessage(spokenText, audioUrl, recordingId = null) {
       const wrapper = document.createElement("div");
       wrapper.className = "flex items-start justify-end gap-2.5 fade-in-up";
+      const recheckBtnHtml = recordingId
+        ? `<button type="button" data-recheck-id="${escapeHtml(recordingId)}" class="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-semibold transition">
+             <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+             <span>इसी ऑडियो को दोबारा जाँचें (Recheck)</span>
+           </button>`
+        : "";
       const audioHtml = audioUrl
         ? `<div class="mt-2 pt-2 border-t border-indigo-500/40">
              <audio controls src="${audioUrl}" class="h-8 w-56 max-w-full"></audio>
+             ${recheckBtnHtml}
            </div>`
         : "";
       wrapper.innerHTML = `
@@ -1553,7 +1653,35 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
       appendBotMessage(html);
     }
 
-    function sendFeedbackMessage(sentenceObj, evalRes) {
+    function recordDailyHistory(sentenceObj, evalRes) {
+      const today = getTodayDateString();
+      if (!state.historyByDate[today]) {
+        state.historyByDate[today] = {
+          date: today,
+          results: {},
+          weakWords: {}
+        };
+      }
+      const dayEntry = state.historyByDate[today];
+      dayEntry.results[sentenceObj.id] = {
+        accuracy: evalRes.accuracy,
+        text: sentenceObj.text,
+        missedCount: evalRes.missedWords.length
+      };
+      evalRes.missedWords.forEach(w => {
+        if (w.tip) {
+          dayEntry.weakWords[w.norm] = {
+            word: w.norm,
+            hindi: w.tip.hindi,
+            rule: w.tip.rule,
+            type: w.tip.type || "basic",
+            count: (dayEntry.weakWords[w.norm]?.count || 0) + 1
+          };
+        }
+      });
+    }
+
+    function sendFeedbackMessage(sentenceObj, evalRes, recordingId = null) {
       const { accuracy, wpm, fluencyLabel, wordResults, missedWords, aiNote, isAiAudioChecked } = evalRes;
 
       state.results[sentenceObj.id] = {
@@ -1580,6 +1708,7 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
         }
       });
 
+      recordDailyHistory(sentenceObj, evalRes);
       renderStepper();
       updateHeaderScore();
       saveProgress();
@@ -1693,6 +1822,10 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
             <i data-lucide="mic" class="w-3.5 h-3.5"></i>
             <span>दोबारा बोलें</span>
           </button>
+          ${recordingId ? `<button type="button" data-recheck-id="${escapeHtml(recordingId)}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-xs font-semibold transition">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            <span>दोबारा जाँचें (Recheck)</span>
+          </button>` : ""}
           ${nextBtnHtml}
         </div>
       `;
@@ -1855,23 +1988,39 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
       }
     }
 
-    async function processSpokenResult(audioUrl, audioBlob) {
-      const spoken = state.latestTranscript.trim();
-      const durationSec = (Date.now() - state.recordStartTime) / 1000;
-      const sentenceObj = state.sentences[state.currentIndex];
+    async function runAudioEvaluation(recId, isRecheck = false) {
+      const rec = state.recordings[recId];
+      if (!rec) {
+        showToast("यह रिकॉर्डिंग अब उपलब्ध नहीं है। कृपया दोबारा बोलें।");
+        return;
+      }
+      const { sentenceObj, audioBlob, spoken, durationSec } = rec;
 
-      // Direct Audio Evaluation with Gemini AI!
       if (state.geminiApiKey && audioBlob && audioBlob.size > 600) {
-        appendUserMessage("", audioUrl);
-        const loadingBubble = appendBotMessage(`<p class="text-xs sm:text-sm text-indigo-700 font-semibold flex items-center gap-2"><i data-lucide="headphones" class="w-4 h-4"></i> AI आपकी असली आवाज़ सुनकर उच्चारण जाँच रहा है...</p>`);
+        const loadingBubble = appendBotMessage(`<p class="text-xs sm:text-sm text-indigo-700 font-semibold flex items-center gap-2"><i data-lucide="headphones" class="w-4 h-4"></i> ${isRecheck ? "इसी ऑडियो की दोबारा AI जाँच हो रही है..." : "AI आपकी असली आवाज़ सुनकर उच्चारण जाँच रहा है..."}</p>`);
         try {
           const aiRes = await evaluateAudioWithGemini(sentenceObj, audioBlob, spoken, durationSec);
           loadingBubble.remove();
-          sendFeedbackMessage(sentenceObj, aiRes);
+          sendFeedbackMessage(sentenceObj, aiRes, recId);
           return;
         } catch (err) {
           loadingBubble.remove();
-          showToast("AI ऑडियो जाँच में त्रुटि आई — कृपया अपनी API Key या इंटरनेट जाँचें।");
+          const reason = err && err.message ? err.message : "अज्ञात त्रुटि";
+          appendBotMessage(`
+            <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 space-y-2">
+              <p class="font-bold text-xs sm:text-sm">⚠️ AI ऑडियो जाँच पूरी नहीं हो सकी</p>
+              <p class="text-xs text-rose-800 break-words">${escapeHtml(reason)}</p>
+              <div class="flex flex-wrap gap-1.5 pt-0.5">
+                <button type="button" data-recheck-id="${escapeHtml(recId)}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition">
+                  🔄 इसी ऑडियो को दोबारा जाँचें (Recheck)
+                </button>
+                <button type="button" data-action="open-settings" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white border border-rose-300 hover:bg-rose-100 text-rose-800 text-xs font-bold transition">
+                  ⚙️ API Key टेस्ट करें
+                </button>
+              </div>
+            </div>
+          `);
+          showToast("AI जाँच में त्रुटि आई — कारण चैट में देखें।");
           if (!spoken) return;
         }
       }
@@ -1880,9 +2029,34 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
         showToast("कोई आवाज़ रिकॉर्ड नहीं हुई। कृपया थोड़ा तेज़ और साफ़ बोलें।");
         return;
       }
-      appendUserMessage(spoken, audioUrl);
       const evalRes = evaluateSpeechLocal(sentenceObj, spoken, durationSec);
-      sendFeedbackMessage(sentenceObj, evalRes);
+      sendFeedbackMessage(sentenceObj, evalRes, audioBlob ? recId : null);
+    }
+
+    async function processSpokenResult(audioUrl, audioBlob) {
+      const spoken = state.latestTranscript.trim();
+      const durationSec = (Date.now() - state.recordStartTime) / 1000;
+      const sentenceObj = state.sentences[state.currentIndex];
+
+      if (!audioBlob && !spoken) {
+        showToast("कोई आवाज़ रिकॉर्ड नहीं हुई। कृपया थोड़ा तेज़ और साफ़ बोलें।");
+        return;
+      }
+
+      let recId = null;
+      if (audioBlob && audioBlob.size > 0) {
+        state.recordingSeq += 1;
+        recId = "rec_" + state.recordingSeq;
+        state.recordings[recId] = { sentenceObj, audioBlob, audioUrl, spoken, durationSec };
+      }
+
+      appendUserMessage(state.geminiApiKey ? "" : spoken, audioUrl, recId);
+      if (recId) {
+        await runAudioEvaluation(recId, false);
+      } else {
+        const evalRes = evaluateSpeechLocal(sentenceObj, spoken, durationSec);
+        sendFeedbackMessage(sentenceObj, evalRes, null);
+      }
     }
 
     function updateRecordingUI(recording) {
@@ -1977,41 +2151,110 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
       saveProgress();
     }
 
-    function computeAssessmentSummary() {
-      const attemptedIds = Object.keys(state.results).map(Number);
-      const count = attemptedIds.length;
-      if (count === 0) return { count: 0 };
-      const avgAcc = Math.round(
-        attemptedIds.reduce((sum, id) => sum + state.results[id].accuracy, 0) / count
-      );
-      let silentIssues = 0;
-      Object.values(state.weakWords).forEach(w => {
-        if (w.type === "silent") silentIssues++;
+    function computeFilteredReport(fromDate, toDate) {
+      const today = getTodayDateString();
+      if (Object.keys(state.results).length > 0 && !state.historyByDate[today]) {
+        state.historyByDate[today] = { date: today, results: {}, weakWords: {} };
+        Object.entries(state.results).forEach(([id, r]) => {
+          state.historyByDate[today].results[id] = { accuracy: r.accuracy, missedCount: r.missedCount || 0 };
+        });
+        Object.entries(state.weakWords).forEach(([k, w]) => {
+          state.historyByDate[today].weakWords[k] = w;
+        });
+      }
+
+      const matchingDates = Object.keys(state.historyByDate)
+        .filter(d => (!fromDate || d >= fromDate) && (!toDate || d <= toDate))
+        .sort()
+        .reverse();
+
+      let totalSentences = 0;
+      let accSum = 0;
+      const mergedWeak = {};
+      const dayRows = [];
+
+      matchingDates.forEach(dateKey => {
+        const entry = state.historyByDate[dateKey];
+        const resVals = Object.values(entry.results || {});
+        if (resVals.length === 0) return;
+        const dayAvg = Math.round(resVals.reduce((sum, r) => sum + (r.accuracy || 0), 0) / resVals.length);
+        totalSentences += resVals.length;
+        accSum += resVals.reduce((sum, r) => sum + (r.accuracy || 0), 0);
+        dayRows.push({ date: dateKey, count: resVals.length, avgAcc: dayAvg });
+        Object.entries(entry.weakWords || {}).forEach(([k, w]) => {
+          if (!mergedWeak[k]) mergedWeak[k] = { ...w };
+          else mergedWeak[k].count = (mergedWeak[k].count || 1) + (w.count || 1);
+        });
       });
+
+      if (totalSentences === 0) {
+        return { count: 0, daysCount: 0, dayRows: [], weakList: [] };
+      }
+
+      const avgAcc = Math.round(accSum / totalSentences);
+      const weakList = Object.values(mergedWeak);
+      const silentIssues = weakList.filter(w => w.type === "silent").length;
       const isBeginner = avgAcc < 75 || silentIssues >= 2;
       const levelTitle = isBeginner ? "शुरुआती स्तर (Beginner)" : "मध्यम स्तर (Elementary)";
       const recommendation = isBeginner
         ? "विद्यार्थी अभी कई शब्दों या साइलेंट अक्षरों (walk, listen, honest, know, hour) में अटक रहे हैं। इन्हें Phonics (अक्षरों की ध्वनि) और रोज़मर्रा के छोटे वाक्यों से सिखाना शुरू करें।"
         : "विद्यार्थी बिना ज़्यादा अटके वाक्य पढ़ पा रहे हैं! अब सीधे Spoken English, S/SH और V/W उच्चारण अभ्यास तथा सामान्य दैनिक बातचीत पर काम शुरू किया जा सकता है।";
-      return { count, avgAcc, isBeginner, levelTitle, recommendation };
+
+      return { count: totalSentences, daysCount: dayRows.length, avgAcc, isBeginner, levelTitle, recommendation, dayRows, weakList };
     }
 
-    function openReportModal() {
-      const summary = computeAssessmentSummary();
-      if (summary.count === 0) {
-        els.reportBody.innerHTML = `
-          <div class="text-center py-8 space-y-3">
-            <div class="w-14 h-14 mx-auto rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center">
-              <i data-lucide="mic" class="w-7 h-7"></i>
+    function renderReportContent() {
+      const today = getTodayDateString();
+      const { mode, fromDate, toDate } = state.reportFilter;
+      const effFrom = mode === "today" ? today : (mode === "all" ? "" : fromDate);
+      const effTo = mode === "today" ? today : (mode === "all" ? "" : toDate);
+      const summary = computeFilteredReport(effFrom, effTo);
+
+      const presetBtnCls = active => active
+        ? "px-2.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white transition"
+        : "px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition";
+
+      const filterBarHtml = `
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-bold text-slate-700">रिपोर्ट की अवधि चुनें:</span>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-report-preset="today" class="${presetBtnCls(mode === "today")}">आज की रिपोर्ट</button>
+              <button type="button" data-report-preset="7days" class="${presetBtnCls(mode === "7days")}">पिछले 7 दिन</button>
+              <button type="button" data-report-preset="all" class="${presetBtnCls(mode === "all")}">सभी दिन</button>
+              <button type="button" data-report-preset="custom" class="${presetBtnCls(mode === "custom")}">कस्टम तारीख</button>
             </div>
-            <h3 class="text-base font-bold text-slate-800">अभी कोई वाक्य नहीं बोला गया है</h3>
-            <p class="text-sm text-slate-500 max-w-md mx-auto">कृपया कम से कम 1 वाक्य माइक दबाकर बोलें, उसके बाद यहाँ आपका पूरा उच्चारण विश्लेषण और लेवल दिखाई देगा।</p>
+          </div>
+          <div class="${mode === "custom" ? "flex" : "hidden"} flex-wrap items-end gap-2 pt-1 border-t border-slate-200">
+            <div class="flex-1 min-w-[130px]">
+              <label class="block text-[11px] font-semibold text-slate-500 mb-0.5">शुरू तारीख (From)</label>
+              <input id="reportFromDate" type="date" value="${escapeHtml(fromDate || today)}" class="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white" />
+            </div>
+            <div class="flex-1 min-w-[130px]">
+              <label class="block text-[11px] font-semibold text-slate-500 mb-0.5">अंतिम तारीख (To)</label>
+              <input id="reportToDate" type="date" value="${escapeHtml(toDate || today)}" class="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white" />
+            </div>
+            <button type="button" data-action="apply-custom-report" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">
+              रिपोर्ट बनाएँ
+            </button>
+          </div>
+        </div>
+      `;
+
+      let bodyHtml = "";
+      if (summary.count === 0) {
+        bodyHtml = `
+          <div class="text-center py-6 space-y-2.5">
+            <div class="w-12 h-12 mx-auto rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center">
+              <i data-lucide="calendar-x" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-sm sm:text-base font-bold text-slate-800">चुनी हुई तारीख में कोई अभ्यास रिकॉर्ड नहीं मिला</h3>
+            <p class="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">कृपया कोई दूसरी तारीख चुनें या पहले कम से कम 1 वाक्य माइक दबाकर बोलें।</p>
           </div>
         `;
       } else {
-        const weakList = Object.values(state.weakWords);
-        const weakHtml = weakList.length > 0
-          ? weakList.map(w => `
+        const weakHtml = summary.weakList.length > 0
+          ? summary.weakList.map(w => `
               <div class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-rose-50/70 border border-rose-200">
                 <div>
                   <span class="font-bold text-slate-900">${escapeHtml(w.word)}</span>
@@ -2026,17 +2269,34 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
             `).join("")
           : `<p class="text-sm text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg p-3">कोई भी मुख्य शब्द गलत नहीं हुआ — बहुत बढ़िया!</p>`;
 
+        const dayRowsHtml = summary.dayRows.length > 0
+          ? `<div class="space-y-1.5">
+               <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wide">तारीख के अनुसार विवरण:</h4>
+               <div class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden bg-white">
+                 ${summary.dayRows.map(r => `
+                   <div class="px-3 py-2 flex items-center justify-between text-xs sm:text-sm">
+                     <span class="font-semibold text-slate-800">📅 ${escapeHtml(r.date)}</span>
+                     <div class="flex items-center gap-3">
+                       <span class="text-slate-600">${r.count} वाक्य</span>
+                       <span class="px-2 py-0.5 rounded-full text-xs font-bold ${r.avgAcc >= 80 ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}">${r.avgAcc}%</span>
+                     </div>
+                   </div>
+                 `).join("")}
+               </div>
+             </div>`
+          : "";
+
         const badgeBg = summary.isBeginner ? "bg-amber-50 border-amber-200 text-amber-900" : "bg-emerald-50 border-emerald-200 text-emerald-900";
-        els.reportBody.innerHTML = `
+        bodyHtml = `
           <div class="p-4 rounded-xl border ${badgeBg} space-y-1.5">
-            <p class="text-xs font-bold uppercase tracking-wide opacity-80">पहचाना गया स्तर (दिन ${state.daysPracticed})</p>
+            <p class="text-xs font-bold uppercase tracking-wide opacity-80">पहचाना गया स्तर (${summary.daysCount} दिन का अभ्यास)</p>
             <h3 class="text-xl font-extrabold">${summary.levelTitle}</h3>
             <p class="text-sm leading-relaxed">${summary.recommendation}</p>
           </div>
           <div class="grid grid-cols-3 gap-2.5">
             <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-center">
               <p class="text-xs text-slate-500">पूर्ण वाक्य</p>
-              <p class="text-lg font-extrabold text-slate-900">${summary.count} / ${state.sentences.length}</p>
+              <p class="text-lg font-extrabold text-slate-900">${summary.count}</p>
             </div>
             <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-center">
               <p class="text-xs text-slate-500">औसत सटीकता</p>
@@ -2044,18 +2304,28 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
             </div>
             <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-center">
               <p class="text-xs text-slate-500">सुधार योग्य शब्द</p>
-              <p class="text-lg font-extrabold text-rose-600">${weakList.length}</p>
+              <p class="text-lg font-extrabold text-rose-600">${summary.weakList.length}</p>
             </div>
           </div>
+          ${dayRowsHtml}
           <div class="space-y-2">
             <h4 class="text-sm font-bold text-slate-800">जिन शब्दों का अभ्यास करना है:</h4>
             <div class="space-y-2">${weakHtml}</div>
           </div>
         `;
       }
+
+      els.reportBody.innerHTML = filterBarHtml + bodyHtml;
+      if (window.lucide) lucide.createIcons({ nodes: [els.reportModal] });
+    }
+
+    function openReportModal() {
+      const today = getTodayDateString();
+      if (!state.reportFilter.fromDate) state.reportFilter.fromDate = today;
+      if (!state.reportFilter.toDate) state.reportFilter.toDate = today;
+      renderReportContent();
       els.reportModal.classList.remove("hidden");
       els.reportModal.classList.add("flex");
-      if (window.lucide) lucide.createIcons({ nodes: [els.reportModal] });
     }
 
     function closeReportModal() {
@@ -2080,13 +2350,20 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
     }
 
     function copyReportText() {
-      const summary = computeAssessmentSummary();
+      const today = getTodayDateString();
+      const { mode, fromDate, toDate } = state.reportFilter;
+      const effFrom = mode === "today" ? today : (mode === "all" ? "" : fromDate);
+      const effTo = mode === "today" ? today : (mode === "all" ? "" : toDate);
+      const summary = computeFilteredReport(effFrom, effTo);
       if (summary.count === 0) {
-        showToast("कॉपी करने के लिए पहले कम से कम 1 वाक्य बोलें।");
+        showToast("कॉपी करने के लिए चुनी हुई तारीख में कोई डेटा नहीं है।");
         return;
       }
-      const weakNames = Object.keys(state.weakWords).join(", ") || "कोई नहीं";
-      const text = `इंग्लिश उच्चारण रिपोर्ट (${getHindiTodayLabel()})\nस्तर: ${summary.levelTitle}\nपूर्ण वाक्य: ${summary.count}/${state.sentences.length}\nऔसत सटीकता: ${summary.avgAcc}%\nअभ्यास के लिए शब्द: ${weakNames}\nसुझाव: ${summary.recommendation}`;
+      const periodLabel = mode === "today" ? today : (mode === "all" ? "सभी दिन" : `${effFrom} से ${effTo}`);
+      const weakNames = summary.weakList.map(w => `${w.word} (${w.hindi})`).join(", ") || "कोई नहीं";
+      const dayLines = summary.dayRows.map(r => `- ${r.date}: ${r.count} वाक्य (${r.avgAcc}%)`).join("\n");
+      const nameLine = state.studentName ? `विद्यार्थी: ${state.studentName}\n` : "";
+      const text = `इंग्लिश उच्चारण रिपोर्ट (${periodLabel})\n${nameLine}स्तर: ${summary.levelTitle}\nकुल दिन: ${summary.daysCount} | कुल वाक्य: ${summary.count} | औसत सटीकता: ${summary.avgAcc}%\n${dayLines}\nअभ्यास के लिए शब्द: ${weakNames}\nसुझाव: ${summary.recommendation}`;
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(() => showToast("रिपोर्ट कॉपी हो गई!")).catch(() => fallbackCopy(text));
       } else {
@@ -2123,6 +2400,7 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
           currentIndex: state.currentIndex,
           results: state.results,
           weakWords: state.weakWords,
+          historyByDate: state.historyByDate,
           geminiApiKey: state.geminiApiKey,
           studentName: state.studentName,
           customTopic: state.customTopic,
@@ -2146,6 +2424,7 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
           state.daysPracticed = parsed.daysPracticed || 1;
           state.weakWords = parsed.weakWords || {};
           state.results = parsed.results || {};
+          state.historyByDate = parsed.historyByDate || {};
           state.currentIndex = parsed.currentIndex || 0;
           state.packKey = parsed.packKey || "today";
         }
@@ -2217,12 +2496,50 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
         return;
       }
 
+      const recheckBtn = e.target.closest("[data-recheck-id]");
+      if (recheckBtn) {
+        const recId = recheckBtn.getAttribute("data-recheck-id");
+        runAudioEvaluation(recId, true);
+        return;
+      }
+
+      const presetBtn = e.target.closest("[data-report-preset]");
+      if (presetBtn) {
+        const mode = presetBtn.getAttribute("data-report-preset");
+        const today = getTodayDateString();
+        if (mode === "today") {
+          state.reportFilter = { mode: "today", fromDate: today, toDate: today };
+        } else if (mode === "7days") {
+          const d = new Date();
+          d.setDate(d.getDate() - 6);
+          const from = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+          state.reportFilter = { mode: "7days", fromDate: from, toDate: today };
+        } else if (mode === "all") {
+          state.reportFilter = { mode: "all", fromDate: "", toDate: "" };
+        } else {
+          state.reportFilter = { mode: "custom", fromDate: state.reportFilter.fromDate || today, toDate: state.reportFilter.toDate || today };
+        }
+        renderReportContent();
+        return;
+      }
+
       const actionBtn = e.target.closest("[data-action]");
       if (actionBtn) {
         const action = actionBtn.getAttribute("data-action");
         if (action === "retry-mic") startRecording();
         else if (action === "next-sentence") selectSentence(state.currentIndex + 1, true);
         else if (action === "open-report") openReportModal();
+        else if (action === "open-settings") openSettingsModal();
+        else if (action === "apply-custom-report") {
+          const fromEl = document.getElementById("reportFromDate");
+          const toEl = document.getElementById("reportToDate");
+          state.reportFilter = {
+            mode: "custom",
+            fromDate: fromEl ? fromEl.value : getTodayDateString(),
+            toDate: toEl ? toEl.value : getTodayDateString()
+          };
+          renderReportContent();
+        }
       }
     });
 
@@ -2280,6 +2597,21 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
         }
       } else {
         showToast("सेटिंग्स सहेजी गईं।");
+      }
+    });
+
+    els.btnTestApiKey.addEventListener("click", async () => {
+      const testKey = els.inputGeminiKey.value.trim();
+      els.apiTestResult.classList.remove("hidden");
+      els.apiTestResult.className = "p-2.5 rounded-lg text-xs font-medium border bg-slate-50 border-slate-200 text-slate-700";
+      els.apiTestResult.textContent = "⏳ Gemini API Key की जाँच हो रही है...";
+      try {
+        const res = await callGeminiWithFallback(testKey, [{ text: "Reply with OK" }], false);
+        els.apiTestResult.className = "p-2.5 rounded-lg text-xs font-semibold border bg-emerald-50 border-emerald-200 text-emerald-800";
+        els.apiTestResult.textContent = `✅ API Key बिल्कुल सही काम कर रही है! (सक्रिय मॉडल: ${res.model})`;
+      } catch (err) {
+        els.apiTestResult.className = "p-2.5 rounded-lg text-xs font-medium border bg-rose-50 border-rose-200 text-rose-800 break-words";
+        els.apiTestResult.textContent = "❌ " + (err && err.message ? err.message : "Key टेस्ट विफल रहा");
       }
     });
 
