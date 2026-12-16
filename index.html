@@ -2,15 +2,26 @@
 <html lang="hi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>इंग्लिश उच्चारण कोच — दैनिक 10 वाक्य और AI ऑडियो जाँच</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <style>
+    html, body {
+      height: 100%;
+      height: 100dvh;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
     body {
       font-family: 'Inter', 'Noto Sans Devanagari', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       background-color: #f3f6fb;
       color: #1e293b;
+    }
+    .safe-bottom {
+      padding-bottom: max(0.65rem, env(safe-area-inset-bottom));
     }
     .chat-scroll::-webkit-scrollbar { width: 6px; }
     .chat-scroll::-webkit-scrollbar-track { background: transparent; }
@@ -44,7 +55,7 @@
     }
   </style>
 </head>
-<body class="h-screen flex flex-col overflow-hidden bg-slate-100">
+<body class="fixed inset-0 w-full h-[100dvh] flex flex-col overflow-hidden bg-slate-100">
 
   <!-- Top Header -->
   <header class="bg-white border-b border-slate-200 px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2 shrink-0 shadow-sm z-10">
@@ -117,31 +128,31 @@
   </div>
 
   <!-- Main Chat Area -->
-  <main id="chatContainer" class="flex-1 overflow-y-auto chat-scroll px-3 sm:px-5 py-4">
+  <main id="chatContainer" class="flex-1 min-h-0 overflow-y-auto chat-scroll px-3 sm:px-5 py-3 sm:py-4">
     <div id="chatMessages" class="max-w-4xl mx-auto space-y-4 pb-4"></div>
   </main>
 
-  <!-- Bottom Interactive Dock -->
-  <footer class="bg-white border-t border-slate-200 px-3 sm:px-5 py-3 shrink-0 shadow-[0_-4px_12px_rgba(15,23,42,0.04)]">
-    <div class="max-w-4xl mx-auto space-y-2.5">
+  <!-- Bottom Interactive Dock (Always pinned to visible mobile viewport) -->
+  <footer class="bg-white border-t border-slate-200 px-2.5 sm:px-5 pt-2 sm:pt-3 safe-bottom shrink-0 shadow-[0_-4px_12px_rgba(15,23,42,0.06)] z-20">
+    <div class="max-w-4xl mx-auto space-y-2">
 
-      <!-- Current Sentence Quick Card -->
-      <div class="bg-indigo-50/70 border border-indigo-100 rounded-xl px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div class="min-w-0">
-          <div class="flex items-center gap-2 mb-0.5">
-            <span id="dockSentenceLabel" class="text-[11px] font-bold uppercase tracking-wide text-indigo-700 bg-indigo-100 px-2 py-0.5 rounded-full">वाक्य 1 / 10</span>
-            <span id="dockFocusTag" class="text-[11px] font-medium text-slate-600 truncate">फोकस: V/W उच्चारण</span>
+      <!-- Current Sentence Quick Card (Compact on mobile) -->
+      <div class="bg-indigo-50/70 border border-indigo-100 rounded-xl px-2.5 sm:px-3.5 py-1.5 sm:py-2.5 flex items-center justify-between gap-2">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-1.5 mb-0.5">
+            <span id="dockSentenceLabel" class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wide text-indigo-700 bg-indigo-100 px-1.5 sm:px-2 py-0.5 rounded-full shrink-0">वाक्य 1 / 10</span>
+            <span id="dockFocusTag" class="text-[10px] sm:text-[11px] font-medium text-slate-600 truncate hidden sm:inline">फोकस: V/W उच्चारण</span>
           </div>
-          <p id="dockSentenceText" class="text-sm sm:text-base font-semibold text-slate-900 leading-snug"></p>
+          <p id="dockSentenceText" class="text-xs sm:text-base font-semibold text-slate-900 leading-snug line-clamp-2"></p>
         </div>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <button id="btnListenSentence" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-indigo-200 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold shadow-sm transition">
-            <i data-lucide="volume-2" class="w-4 h-4"></i>
+        <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+          <button id="btnListenSentence" type="button" class="inline-flex items-center gap-1 px-2 sm:px-3 py-1.5 rounded-lg bg-white border border-indigo-200 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold shadow-sm transition">
+            <i data-lucide="volume-2" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
             <span>सुनें</span>
           </button>
-          <button id="btnListenSlow" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold shadow-sm transition">
+          <button id="btnListenSlow" type="button" class="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold shadow-sm transition">
             <i data-lucide="turtle" class="w-3.5 h-3.5"></i>
-            <span>धीरे</span>
+            <span class="hidden sm:inline">धीरे</span>
           </button>
         </div>
       </div>
