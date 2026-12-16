@@ -1,0 +1,2281 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>इंग्लिश उच्चारण कोच — दैनिक 10 वाक्य और AI ऑडियो चैटबॉट</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans Devanagari', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #f3f6fb;
+      color: #1e293b;
+    }
+    .chat-scroll::-webkit-scrollbar { width: 6px; }
+    .chat-scroll::-webkit-scrollbar-track { background: transparent; }
+    .chat-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.65); }
+      70% { transform: scale(1.04); box-shadow: 0 0 0 14px rgba(239, 68, 68, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+    .mic-recording { animation: pulseRing 1.4s infinite; }
+    @keyframes waveBar {
+      0%, 100% { height: 6px; }
+      50% { height: 22px; }
+    }
+    .wave-bar {
+      width: 4px;
+      border-radius: 9999px;
+      background-color: #ef4444;
+      animation: waveBar 0.8s ease-in-out infinite;
+    }
+    .wave-bar:nth-child(2) { animation-delay: 0.15s; }
+    .wave-bar:nth-child(3) { animation-delay: 0.3s; }
+    .wave-bar:nth-child(4) { animation-delay: 0.45s; }
+    .wave-bar:nth-child(5) { animation-delay: 0.2s; }
+    .fade-in-up { animation: fadeInUp 0.28s ease-out; }
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden bg-slate-100">
+
+  <!-- Top Header -->
+  <header class="bg-white border-b border-slate-200 px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2 shrink-0 shadow-sm z-10">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-500 flex items-center justify-center text-white shadow-sm shrink-0">
+        <i data-lucide="mic" class="w-5 h-5"></i>
+      </div>
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <h1 class="text-sm sm:text-base font-bold text-slate-900 truncate">इंग्लिश उच्चारण कोच</h1>
+          <span id="aiModePill" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200 shrink-0">
+            ब्राउज़र वॉइस मोड
+          </span>
+        </div>
+        <p class="text-xs text-slate-500 truncate">प्रतिदिन 10 नए वाक्य • बोलकर उच्चारण जाँच और सुधार</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <button id="btnNewDailySet" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs sm:text-sm font-semibold transition">
+        <i data-lucide="sparkles" class="w-4 h-4 text-emerald-600"></i>
+        <span class="hidden sm:inline">नए 10 वाक्य</span>
+        <span class="sm:hidden">नए 10</span>
+      </button>
+      <button id="btnReport" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs sm:text-sm font-semibold transition">
+        <i data-lucide="bar-chart-2" class="w-4 h-4"></i>
+        <span class="hidden md:inline">लेवल रिपोर्ट</span>
+        <span id="headerScoreBadge" class="px-1.5 py-0.5 text-[11px] rounded-full bg-indigo-600 text-white">0/10</span>
+      </button>
+      <button id="btnSettings" type="button" title="AI ऑडियो और Google Sites सेटिंग्स" class="p-2 rounded-lg text-slate-600 hover:text-indigo-700 hover:bg-indigo-50 transition">
+        <i data-lucide="settings" class="w-4 h-4"></i>
+      </button>
+      <button id="btnReset" type="button" title="नए सिरे से शुरू करें" class="p-2 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition">
+        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- Daily Lesson Pack + Sentence Stepper Strip -->
+  <div class="bg-white border-b border-slate-200 px-3 sm:px-5 py-2 shrink-0">
+    <div class="max-w-4xl mx-auto flex flex-wrap sm:flex-nowrap items-center gap-2">
+      <select id="dayPackSelect" aria-label="दैनिक अभ्यास सेट चुनें" class="text-xs font-bold text-indigo-800 bg-indigo-50 border border-indigo-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500 shrink-0">
+        <option value="day1">दिन 1: मूल जाँच (10 वाक्य)</option>
+        <option value="day2">दिन 2: S/SH और V/W अभ्यास</option>
+        <option value="day3">दिन 3: साइलेंट अक्षर विशेष</option>
+        <option value="day4">दिन 4: घर और बाज़ार बातचीत</option>
+        <option value="day5">दिन 5: स्कूल, नौकरी व आत्मविश्वास</option>
+        <option value="custom">आज का नया / AI सेट</option>
+      </select>
+      <div id="sentenceStepper" class="flex items-center gap-1.5 overflow-x-auto hide-scrollbar py-0.5 flex-1"></div>
+      <div class="flex items-center gap-1 shrink-0 pl-2 border-l border-slate-200">
+        <button id="btnSpeedToggle" type="button" class="px-2 py-1 rounded-md text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+          सामान्य (0.9x)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Iframe / Google Sites Mic Notice (shown only when needed) -->
+  <div id="iframeMicBanner" class="hidden bg-amber-50 border-b border-amber-200 px-3 sm:px-5 py-2 shrink-0">
+    <div class="max-w-4xl mx-auto flex items-center justify-between gap-2 text-xs text-amber-900">
+      <div class="flex items-center gap-2 min-w-0">
+        <i data-lucide="info" class="w-4 h-4 text-amber-600 shrink-0"></i>
+        <p class="truncate sm:whitespace-normal">यदि Google Sites के अंदर माइक ब्लॉक हो, तो इसे नए टैब में खोलें या सेटिंग्स में 'Google Sites गाइड' देखें।</p>
+      </div>
+      <button id="btnOpenGuideFromBanner" type="button" class="px-2.5 py-1 rounded-md bg-amber-200/80 hover:bg-amber-300 text-amber-950 font-bold shrink-0 transition">
+        गाइड देखें
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Chat Area -->
+  <main id="chatContainer" class="flex-1 overflow-y-auto chat-scroll px-3 sm:px-5 py-4">
+    <div id="chatMessages" class="max-w-4xl mx-auto space-y-4 pb-4"></div>
+  </main>
+
+  <!-- Bottom Interactive Dock -->
+  <footer class="bg-white border-t border-slate-200 px-3 sm:px-5 py-3 shrink-0 shadow-[0_-4px_12px_rgba(15,23,42,0.04)]">
+    <div class="max-w-4xl mx-auto space-y-2.5">
+
+      <!-- Current Sentence Quick Card -->
+      <div class="bg-indigo-50/70 border border-indigo-100 rounded-xl px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 mb-0.5">
+            <span id="dockSentenceLabel" class="text-[11px] font-bold uppercase tracking-wide text-indigo-700 bg-indigo-100 px-2 py-0.5 rounded-full">वाक्य 1 / 10</span>
+            <span id="dockFocusTag" class="text-[11px] font-medium text-slate-600 truncate">फोकस: V/W उच्चारण</span>
+          </div>
+          <p id="dockSentenceText" class="text-sm sm:text-base font-semibold text-slate-900 leading-snug"></p>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btnListenSentence" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-indigo-200 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold shadow-sm transition">
+            <i data-lucide="volume-2" class="w-4 h-4"></i>
+            <span>सुनें</span>
+          </button>
+          <button id="btnListenSlow" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold shadow-sm transition">
+            <i data-lucide="turtle" class="w-3.5 h-3.5"></i>
+            <span>धीरे</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Live Transcript / Recording Banner -->
+      <div id="liveTranscriptBox" class="hidden items-center justify-between gap-3 bg-red-50 border border-red-200 rounded-xl px-3.5 py-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="flex items-center gap-1 h-6 shrink-0">
+            <span class="wave-bar"></span>
+            <span class="wave-bar"></span>
+            <span class="wave-bar"></span>
+            <span class="wave-bar"></span>
+            <span class="wave-bar"></span>
+          </div>
+          <div class="min-w-0">
+            <p id="recordingStatusTitle" class="text-[11px] font-bold text-red-700">ऑडियो रिकॉर्ड हो रहा है... साफ़ और आराम से बोलें</p>
+            <p id="liveTranscriptText" class="text-sm text-slate-800 italic truncate">बोलना शुरू करें...</p>
+          </div>
+        </div>
+        <button id="btnStopRecording" type="button" class="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold shrink-0 transition">
+          रोकें और जाँचें
+        </button>
+      </div>
+
+      <!-- Manual / Demo Test Drawer -->
+      <div id="manualTestDrawer" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-700">टाइप करके या डेमो उच्चारण से जाँचें (माइक न होने पर उपयोगी)</span>
+          <button id="btnCloseManual" type="button" class="text-slate-400 hover:text-slate-700">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          <button id="btnDemoMistake" type="button" class="text-xs px-2.5 py-1 rounded-md bg-amber-100 hover:bg-amber-200 text-amber-900 font-medium transition">
+            आम गलती का डेमो चलाएँ
+          </button>
+          <button id="btnDemoCorrect" type="button" class="text-xs px-2.5 py-1 rounded-md bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-medium transition">
+            सही उच्चारण का डेमो चलाएँ
+          </button>
+        </div>
+        <form id="manualForm" class="flex gap-2">
+          <input id="manualInput" type="text" placeholder="विद्यार्थी ने जैसा बोला वैसा इंग्लिश में लिखें..." class="flex-1 text-sm px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white" />
+          <button type="submit" class="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold transition shrink-0">
+            जाँचें
+          </button>
+        </form>
+      </div>
+
+      <!-- Primary Action Buttons -->
+      <div class="flex items-center justify-between gap-2">
+        <button id="btnPrevSentence" type="button" class="inline-flex items-center gap-1 px-3 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold transition disabled:opacity-40">
+          <i data-lucide="chevron-left" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">पिछला</span>
+        </button>
+
+        <div class="flex items-center gap-2 flex-1 justify-center">
+          <button id="btnMic" type="button" class="flex-1 max-w-xs inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-md transition">
+            <i id="micIcon" data-lucide="mic" class="w-5 h-5"></i>
+            <span id="btnMicLabel">माइक दबाकर बोलें</span>
+          </button>
+          <button id="btnToggleManual" type="button" title="डेमो या टाइप करके टेस्ट करें" class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs sm:text-sm font-semibold transition">
+            <i data-lucide="keyboard" class="w-4 h-4"></i>
+            <span class="hidden md:inline">डेमो / टाइप</span>
+          </button>
+        </div>
+
+        <button id="btnNextSentence" type="button" class="inline-flex items-center gap-1 px-3 py-2.5 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs sm:text-sm font-semibold transition">
+          <span class="hidden sm:inline">अगला</span>
+          <i data-lucide="chevron-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+    </div>
+  </footer>
+
+  <!-- Level Assessment Modal -->
+  <div id="reportModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-3 sm:p-5 z-50">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-gradient-to-r from-indigo-600 to-blue-600 text-white">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="award" class="w-6 h-6"></i>
+          <div>
+            <h2 class="text-base sm:text-lg font-bold">विद्यार्थी का इंग्लिश लेवल और उच्चारण रिपोर्ट</h2>
+            <p class="text-xs text-indigo-100">आपके बोले गए वाक्यों के आधार पर स्वतः तैयार विश्लेषण</p>
+          </div>
+        </div>
+        <button id="btnCloseReport" type="button" class="p-1.5 rounded-lg hover:bg-white/20 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="reportBody" class="p-5 overflow-y-auto space-y-4"></div>
+      <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+        <button id="btnCopyReport" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs sm:text-sm font-semibold transition">
+          <i data-lucide="copy" class="w-4 h-4"></i>
+          <span>रिपोर्ट कॉपी करें</span>
+        </button>
+        <button id="btnCloseReportBottom" type="button" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold transition">
+          अभ्यास जारी रखें
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings & Google Sites Guide Modal -->
+  <div id="settingsModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-3 sm:p-5 z-50">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-900 text-white">
+        <div class="flex items-center gap-2">
+          <i data-lucide="settings" class="w-5 h-5 text-indigo-400"></i>
+          <h2 class="text-base font-bold">AI ऑडियो कोच और Google Sites सेटिंग्स</h2>
+        </div>
+        <button id="btnCloseSettings" type="button" class="p-1.5 rounded-lg hover:bg-white/15 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Tabs -->
+      <div class="flex border-b border-slate-200 bg-slate-50 px-4 pt-2 gap-2">
+        <button id="tabBtnAi" type="button" class="px-3 py-2 text-xs sm:text-sm font-bold border-b-2 border-indigo-600 text-indigo-700">
+          AI ऑडियो और रोज़ नए वाक्य
+        </button>
+        <button id="tabBtnSites" type="button" class="px-3 py-2 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800">
+          Google Sites में कैसे लगाएँ?
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4">
+        <!-- Tab 1: AI Settings -->
+        <div id="tabPanelAi" class="space-y-4">
+          <div class="p-3.5 rounded-xl bg-indigo-50 border border-indigo-200 text-xs sm:text-sm text-indigo-950 space-y-1">
+            <p class="font-bold">असली ऑडियो सुनकर उच्चारण जाँच (Gemini Audio AI)</p>
+            <p class="text-indigo-800 leading-relaxed">
+              बिना API Key के भी यह ऐप <b>50+ वाक्यों</b> और <b>ब्राउज़र वॉइस</b> से काम करता है। यदि आप चाहते हैं कि चैटबॉट <b>विद्यार्थी की असली आवाज़ (ऑडियो) सुनकर</b> सूक्ष्म उच्चारण गलती पकड़े और <b>असीमित नए वाक्य रोज़ बनाए</b>, तो नीचे अपनी Gemini API Key डालें।
+            </p>
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="inputGeminiKey" class="block text-xs font-bold text-slate-700">Gemini API Key (वैकल्पिक — केवल आपके ब्राउज़र में सहेजी जाएगी)</label>
+            <input id="inputGeminiKey" type="password" placeholder="AIzaSy..." class="w-full text-sm px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <p class="text-[11px] text-slate-500">Google AI Studio (aistudio.google.com) से मुफ़्त API Key प्राप्त की जा सकती है।</p>
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="inputCustomTopic" class="block text-xs font-bold text-slate-700">नए 10 वाक्यों का विषय (Topic)</label>
+            <input id="inputCustomTopic" type="text" placeholder="जैसे: रोज़मर्रा की बातचीत, गाँव और किसान, नौकरी इंटरव्यू, स्कूल..." class="w-full text-sm px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <button id="btnClearKey" type="button" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+              API Key हटाएँ
+            </button>
+            <button id="btnSaveSettings" type="button" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold transition">
+              सेटिंग्स सहेजें
+            </button>
+          </div>
+        </div>
+
+        <!-- Tab 2: Google Sites Guide -->
+        <div id="tabPanelSites" class="hidden space-y-3 text-xs sm:text-sm text-slate-700 leading-relaxed">
+          <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-950">
+            <p class="font-bold">महत्वपूर्ण तकनीकी बात (Google Sites में माइक क्यों रुकता है?)</p>
+            <p class="mt-1">Google Sites के <b>Embed Code</b> बॉक्स में ब्राउज़र सुरक्षा के कारण <code>microphone</code> की अनुमति बंद रहती है। इसलिए सीधा Embed करने पर ऑडियो रिकॉर्ड नहीं हो पाता।</p>
+          </div>
+          <div class="space-y-2">
+            <p class="font-bold text-slate-900">100% सही तरीका (मोबाइल और कंप्यूटर दोनों पर माइक चलेगा):</p>
+            <ol class="list-decimal pl-5 space-y-1.5">
+              <li>इस HTML फ़ाइल को मुफ़्त HTTPS होस्टिंग (जैसे <b>GitHub Pages</b>, <b>Netlify Drop</b>, या <b>Google Apps Script Web App</b>) पर अपलोड करें।</li>
+              <li>उसका लाइव लिंक (URL) कॉपी करें।</li>
+              <li>अपने <b>Google Sites</b> पेज पर एक सुंदर बटन लगाएँ — <b>"🎤 आज का इंग्लिश उच्चारण अभ्यास शुरू करें"</b> — और उस पर वह लिंक जोड़ दें (जो नए टैब में खुलेगा)।</li>
+            </ol>
+          </div>
+          <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900">
+            <b>टिप:</b> यदि आप कई विद्यार्थियों को यह ऐप देना चाहते हैं और अपनी API Key सुरक्षित रखना चाहते हैं, तो Google Apps Script को बैकएंड प्रॉक्सी की तरह इस्तेमाल किया जा सकता है।
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-2 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50"></div>
+
+  <script>
+    // =========================================================================
+    // 1. MULTI-DAY CURRICULUM BANK (50 Curated Sentences across 5 Daily Packs)
+    // =========================================================================
+    const DAILY_PACKS = {
+      day1: {
+        title: "दिन 1: मूल जाँच (10 वाक्य)",
+        sentences: [
+          {
+            id: 1,
+            text: "My name is Rahul, and I live in a small village with my family.",
+            hindiMeaning: "मेरा नाम राहुल है, और मैं अपने परिवार के साथ एक छोटे गाँव में रहता हूँ।",
+            focusLabel: "V/W उच्चारण (live, village)",
+            demoMistake: "My name is Rahul and I leave in a small willage with my family",
+            focusWords: {
+              live: { hindi: "लिव", rule: "छोटी 'इ' बोलें (लिव), लंबी 'ई' (लीव = छोड़ना) नहीं।", type: "basic" },
+              village: { hindi: "विलेज", rule: "'V' के लिए ऊपर के दाँत निचले होंठ से हल्के छूएँ (विलेज)।", type: "vw" }
+            }
+          },
+          {
+            id: 2,
+            text: "Every morning, I wake up at six o'clock and go for a walk.",
+            hindiMeaning: "हर सुबह मैं छह बजे उठता हूँ और टहलने जाता हूँ।",
+            focusLabel: "W ध्वनि और साइलेंट 'L' (wake, walk)",
+            demoMistake: "Every morning I wake up at six o'clock and go for a volk",
+            focusWords: {
+              wake: { hindi: "वेक", rule: "'W' बोलते समय दोनों होंठ गोल करें (वेक)।", type: "vw" },
+              walk: { hindi: "वॉक", rule: "इसमें 'L' साइलेंट है। इसे 'वॉल्क' नहीं, 'वॉक' बोलें।", type: "silent" }
+            }
+          },
+          {
+            id: 3,
+            text: "The weather is very pleasant in the morning, and the sun shines brightly.",
+            hindiMeaning: "सुबह का मौसम बहुत सुहावना होता है, और सूरज तेज़ चमकता है।",
+            focusLabel: "S/SH और V/W अंतर (weather, very, sun, shines)",
+            demoMistake: "The weather is berry pleasant in the morning and the sun signs brightly",
+            focusWords: {
+              weather: { hindi: "वेदर", rule: "'W' के लिए होंठ गोल करें — वेदर।", type: "vw" },
+              very: { hindi: "वेरी", rule: "'V' के लिए ऊपर के दाँत निचले होंठ पर रखें — वेरी।", type: "vw" },
+              pleasant: { hindi: "प्लेज़ेंट", rule: "इसमें 's' की आवाज़ हल्की 'ज़' जैसी आती है — प्लेज़ेंट।", type: "basic" },
+              sun: { hindi: "सन", rule: "साधारण 'स' बोलें — सन।", type: "ssh" },
+              shines: { hindi: "शाइन्ज़", rule: "'SH' के लिए 'श' बोलें — शाइन्ज़ ('साइन्ज़' नहीं)।", type: "ssh" }
+            }
+          },
+          {
+            id: 4,
+            text: "After coming home, I drink a glass of warm water and eat my breakfast.",
+            hindiMeaning: "घर आने के बाद मैं एक गिलास गुनगुना पानी पीता हूँ और नाश्ता करता हूँ।",
+            focusLabel: "W ध्वनि और लंबी 'ई' (warm, water, eat)",
+            demoMistake: "After coming home I drink a glass of varm vater and it my breakfast",
+            focusWords: {
+              warm: { hindi: "वॉर्म", rule: "'W' में होंठ गोल करें — वॉर्म।", type: "vw" },
+              water: { hindi: "वॉटर", rule: "'W' में होंठ गोल करके 'वॉटर' बोलें।", type: "vw" },
+              eat: { hindi: "ईट", rule: "लंबी 'ई' बोलें (ईट), छोटी 'इ' (इट) नहीं।", type: "basic" }
+            }
+          },
+          {
+            id: 5,
+            text: "My sister goes to school by bus, and she likes to study science.",
+            hindiMeaning: "मेरी बहन बस से स्कूल जाती है, और उसे विज्ञान पढ़ना पसंद है।",
+            focusLabel: "S ध्वनि और 'इस्कूल' से बचाव (sister, school, study, science)",
+            demoMistake: "My sister goes to is cool by bus and she likes to is study science",
+            focusWords: {
+              sister: { hindi: "सिस्टर", rule: "साफ़ 'स' से शुरू करें — सिस्टर।", type: "ssh" },
+              school: { hindi: "स्कूल", rule: "शुरू में 'इ' न जोड़ें — सीधे 'स्कूल' बोलें।", type: "ssh" },
+              study: { hindi: "स्टडी", rule: "शुरू में 'इ' न जोड़ें — सीधे 'स्टडी' बोलें।", type: "ssh" },
+              science: { hindi: "साइंस", rule: "साफ़ 'स' के साथ 'साइंस' बोलें।", type: "ssh" }
+            }
+          },
+          {
+            id: 6,
+            text: "In the afternoon, I listen to music or watch a short video on my phone.",
+            hindiMeaning: "दोपहर में मैं संगीत सुनता हूँ या अपने फ़ोन पर कोई छोटा वीडियो देखता हूँ।",
+            focusLabel: "साइलेंट 'T' और W ध्वनि (listen, watch)",
+            demoMistake: "In the afternoon I liston to music or vatch a short video on my phone",
+            focusWords: {
+              listen: { hindi: "लिसन", rule: "इसमें 'T' साइलेंट है। 'लिस्टन' नहीं, 'लिसन' बोलें।", type: "silent" },
+              watch: { hindi: "वॉच", rule: "'W' के लिए होंठ गोल करें — वॉच।", type: "vw" }
+            }
+          },
+          {
+            id: 7,
+            text: "Yesterday, I went to the market with my father to buy fresh vegetables and fruits.",
+            hindiMeaning: "कल मैं अपने पिताजी के साथ ताज़ी सब्ज़ियाँ और फल खरीदने बाज़ार गया था।",
+            focusLabel: "S/SH और कठिन शब्द (fresh, vegetables, fruits)",
+            demoMistake: "Yesterday I went to the market with my father to buy press vegetable and fruit",
+            focusWords: {
+              market: { hindi: "मार्केट", rule: "'r' को हल्का रखते हुए 'मार्केट' बोलें।", type: "basic" },
+              fresh: { hindi: "फ्रेश", rule: "अंत में साफ़ 'श' बोलें — फ्रेश।", type: "ssh" },
+              vegetables: { hindi: "वेज-टबल्ज़", rule: "'वेजीटेबल्स' नहीं, 3 हिस्सों में बोलें: वेज-ट-बल्ज़।", type: "vw" },
+              fruits: { hindi: "फ्रूट्स", rule: "लंबा 'ऊ' और अंत में 'ट्स' — फ्रूट्स।", type: "basic" }
+            }
+          },
+          {
+            id: 8,
+            text: "We met an honest shopkeeper who sold us apples at a good price.",
+            hindiMeaning: "हम एक ईमानदार दुकानदार से मिले जिसने हमें अच्छे दाम पर सेब बेचे।",
+            focusLabel: "साइलेंट 'H' और S/SH (honest, shopkeeper, sold)",
+            demoMistake: "We met an harvest soapkeeper who should us apples at a good price",
+            focusWords: {
+              honest: { hindi: "ऑनेस्ट", rule: "'H' साइलेंट है। 'हॉनेस्ट' नहीं, 'ऑनेस्ट' बोलें।", type: "silent" },
+              shopkeeper: { hindi: "शॉपकीपर", rule: "शुरू में 'श' बोलें — शॉपकीपर।", type: "ssh" },
+              sold: { hindi: "सोल्ड", rule: "साधारण 'स' बोलें — सोल्ड।", type: "ssh" },
+              good: { hindi: "गुड", rule: "छोटा 'उ' बोलें — गुड।", type: "basic" }
+            }
+          },
+          {
+            id: 9,
+            text: "I know that learning English takes time, so I practice for one hour every day.",
+            hindiMeaning: "मैं जानता हूँ कि इंग्लिश सीखने में समय लगता है, इसलिए मैं रोज़ एक घंटा अभ्यास करता हूँ।",
+            focusLabel: "साइलेंट 'K' और 'H' (know, time, hour)",
+            demoMistake: "I now that learning English takes time so I practice for one hover every day",
+            focusWords: {
+              know: { hindi: "नो", rule: "'K' साइलेंट है। 'नो' बोलें।", type: "silent" },
+              time: { hindi: "टाइम", rule: "साफ़ 'ट' के साथ 'टाइम' बोलें।", type: "basic" },
+              hour: { hindi: "आवर", rule: "'H' साइलेंट है। 'हावर' नहीं, 'आवर' बोलें।", type: "silent" }
+            }
+          },
+          {
+            id: 10,
+            text: "I want to speak English clearly and confidently in the future.",
+            hindiMeaning: "मैं भविष्य में साफ़ और आत्मविश्वास के साथ इंग्लिश बोलना चाहता हूँ।",
+            focusLabel: "आत्मविश्वास और फ्लूएंसी (speak, clearly, confidently, future)",
+            demoMistake: "I want to is peak English clearly and confident in the fucher",
+            focusWords: {
+              speak: { hindi: "स्पीक", rule: "'इस्पीक' नहीं, सीधे 'स्पीक' बोलें।", type: "ssh" },
+              clearly: { hindi: "क्लियरली", rule: "क्लि-यर-ली आराम से बोलें।", type: "basic" },
+              confidently: { hindi: "कॉन्फिडेंटली", rule: "कॉन-फि-डेंट-ली तोड़कर बोलें।", type: "basic" },
+              future: { hindi: "फ्यूचर", rule: "'ture' की ध्वनि 'चर' होती है — फ्यूचर।", type: "basic" }
+            }
+          }
+        ]
+      },
+      day2: {
+        title: "दिन 2: S/SH और V/W अभ्यास",
+        sentences: [
+          {
+            id: 1,
+            text: "She wears a white shirt and visits her uncle every Sunday.",
+            hindiMeaning: "वह सफेद शर्ट पहनती है और हर रविवार अपने चाचा से मिलने जाती है।",
+            focusLabel: "SH और W/V अंतर (she, white, shirt, visits)",
+            demoMistake: "See wears a vite sirt and wisits her uncle every Sunday",
+            focusWords: {
+              she: { hindi: "शी", rule: "'SH' के लिए 'श' बोलें — शी ('सी' नहीं)।", type: "ssh" },
+              white: { hindi: "व्हाइट", rule: "'W' में होंठ गोल करें — व्हाइट।", type: "vw" },
+              shirt: { hindi: "शर्ट", rule: "'श' बोलें — शर्ट ('सर्ट' नहीं)।", type: "ssh" },
+              visits: { hindi: "विज़िट्स", rule: "'V' के लिए दाँत निचले होंठ पर रखें।", type: "vw" }
+            }
+          },
+          {
+            id: 2,
+            text: "Please wash your hands with soap before you sit to eat.",
+            hindiMeaning: "कृपया खाने बैठने से पहले साबुन से अपने हाथ धो लें।",
+            focusLabel: "W, SH और S ध्वनि (wash, soap, sit)",
+            demoMistake: "Please vash your hands with shop before you shit to eat",
+            focusWords: {
+              wash: { hindi: "वॉश", rule: "'W' होंठ गोल और अंत में 'श' — वॉश।", type: "ssh" },
+              soap: { hindi: "सोप", rule: "साधारण 'स' — सोप ('शोप' नहीं)।", type: "ssh" },
+              sit: { hindi: "सिट", rule: "साधारण 'स' और छोटी 'इ' — सिट।", type: "ssh" }
+            }
+          },
+          {
+            id: 3,
+            text: "The sweet shop near the bus station sells fresh sweets.",
+            hindiMeaning: "बस स्टेशन के पास की मिठाई की दुकान ताज़ी मिठाइयाँ बेचती है।",
+            focusLabel: "S बनाम SH (sweet, shop, station, sells, fresh)",
+            demoMistake: "The sweet soap near the bus istation shells fresh sweets",
+            focusWords: {
+              shop: { hindi: "शॉप", rule: "'श' बोलें — शॉप।", type: "ssh" },
+              station: { hindi: "स्टेशन", rule: "'इस्टेशन' नहीं, सीधे 'स्टेशन' बोलें।", type: "ssh" },
+              sells: { hindi: "सेल्ज़", rule: "'स' बोलें — सेल्ज़ ('शेल्ज़' नहीं)।", type: "ssh" },
+              fresh: { hindi: "फ्रेश", rule: "अंत में साफ़ 'श' — फ्रेश।", type: "ssh" }
+            }
+          },
+          {
+            id: 4,
+            text: "We watched a very wonderful movie about a brave soldier.",
+            hindiMeaning: "हमने एक बहादुर सैनिक के बारे में बहुत शानदार फ़िल्म देखी।",
+            focusLabel: "W और V का अभ्यास (watched, very, wonderful, brave)",
+            demoMistake: "We vatched a berry vonderful movie about a brave soldier",
+            focusWords: {
+              watched: { hindi: "वॉच्ड", rule: "'W' होंठ गोल करें — वॉच्ड।", type: "vw" },
+              very: { hindi: "वेरी", rule: "'V' दाँत और निचले होंठ से बोलें।", type: "vw" },
+              wonderful: { hindi: "वंडरफुल", rule: "'W' होंठ गोल करें — वंडरफुल।", type: "vw" },
+              brave: { hindi: "ब्रेव", rule: "अंत में 'V' साफ़ बोलें — ब्रेव।", type: "vw" }
+            }
+          },
+          {
+            id: 5,
+            text: "My voice becomes clear when I drink warm water in winter.",
+            hindiMeaning: "सर्दियों में गुनगुना पानी पीने से मेरी आवाज़ साफ़ हो जाती है।",
+            focusLabel: "V बनाम W (voice, warm, water, winter)",
+            demoMistake: "My woice becomes clear when I drink varm vater in vinter",
+            focusWords: {
+              voice: { hindi: "वॉइस", rule: "'V' दाँत-होंठ से बोलें — वॉइस।", type: "vw" },
+              warm: { hindi: "वॉर्म", rule: "'W' होंठ गोल करें — वॉर्म।", type: "vw" },
+              winter: { hindi: "विंटर", rule: "'W' होंठ गोल करें — विंटर।", type: "vw" }
+            }
+          },
+          {
+            id: 6,
+            text: "Seven sheep were sleeping quietly under the shady tree.",
+            hindiMeaning: "सात भेड़ें छायादार पेड़ के नीचे शांति से सो रही थीं।",
+            focusLabel: "S और SH (seven, sheep, sleeping, shady)",
+            demoMistake: "Seven seep were isleeping quietly under the sady tree",
+            focusWords: {
+              seven: { hindi: "सेवन", rule: "'स' और 'व' साफ़ बोलें — सेवन।", type: "vw" },
+              sheep: { hindi: "शीप", rule: "'श' और लंबी 'ई' — शीप ('सीप' नहीं)।", type: "ssh" },
+              sleeping: { hindi: "स्लीपिंग", rule: "'इस्लीपिंग' न बोलें, सीधे 'स्लीपिंग'।", type: "ssh" },
+              shady: { hindi: "शेडी", rule: "'श' बोलें — शेडी।", type: "ssh" }
+            }
+          },
+          {
+            id: 7,
+            text: "The van stopped near the wide river to pick up five visitors.",
+            hindiMeaning: "पाँच मेहमानों को लेने के लिए वैन चौड़ी नदी के पास रुकी।",
+            focusLabel: "V और W (van, wide, river, visitors)",
+            demoMistake: "The wan istopped near the vide riwer to pick up five wisitors",
+            focusWords: {
+              van: { hindi: "वैन", rule: "'V' दाँत-होंठ से बोलें — वैन।", type: "vw" },
+              wide: { hindi: "वाइड", rule: "'W' होंठ गोल करके — वाइड।", type: "vw" },
+              visitors: { hindi: "विज़िटर्ज़", rule: "'V' से शुरू करें — विज़िटर्ज़।", type: "vw" }
+            }
+          },
+          {
+            id: 8,
+            text: "He showed me his silver watch and smiled softly.",
+            hindiMeaning: "उसने मुझे अपनी चाँदी की घड़ी दिखाई और धीरे से मुस्कुराया।",
+            focusLabel: "SH, S और W (showed, silver, watch, smiled)",
+            demoMistake: "He sowed me his shilver vatch and ismiled softly",
+            focusWords: {
+              showed: { hindi: "शोड", rule: "'श' बोलें — शोड ('सोड' नहीं)।", type: "ssh" },
+              silver: { hindi: "सिल्वर", rule: "'स' से शुरू करें — सिल्वर।", type: "ssh" },
+              watch: { hindi: "वॉच", rule: "'W' होंठ गोल — वॉच।", type: "vw" },
+              smiled: { hindi: "स्माइल्ड", rule: "'इस्माइल्ड' नहीं, सीधे 'स्माइल्ड'।", type: "ssh" }
+            }
+          },
+          {
+            id: 9,
+            text: "We should save water and share our knowledge with everyone.",
+            hindiMeaning: "हमें पानी बचाना चाहिए और अपना ज्ञान सबके साथ बाँटना चाहिए।",
+            focusLabel: "SH, S और V (should, save, share, everyone)",
+            demoMistake: "We sould shave vater and sare our knowledge with everyone",
+            focusWords: {
+              should: { hindi: "शुड", rule: "'श' बोलें और 'L' साइलेंट रखें — शुड।", type: "silent" },
+              save: { hindi: "सेव", rule: "'स' और अंत में 'V' — सेव।", type: "ssh" },
+              share: { hindi: "शेयर", rule: "'श' बोलें — शेयर ('सेयर' नहीं)।", type: "ssh" }
+            }
+          },
+          {
+            id: 10,
+            text: "Wait for a moment, I will finish my work very soon.",
+            hindiMeaning: "एक पल रुकिए, मैं अपना काम बहुत जल्द पूरा कर लूँगा।",
+            focusLabel: "W, SH और V (wait, finish, work, very, soon)",
+            demoMistake: "Vait for a moment I will finis my vork berry shoon",
+            focusWords: {
+              wait: { hindi: "वेट", rule: "'W' होंठ गोल — वेट।", type: "vw" },
+              finish: { hindi: "फिनिश", rule: "अंत में साफ़ 'श' — फिनिश।", type: "ssh" },
+              work: { hindi: "वर्क", rule: "'W' होंठ गोल — वर्क।", type: "vw" },
+              soon: { hindi: "सून", rule: "साधारण 'स' — सून।", type: "ssh" }
+            }
+          }
+        ]
+      },
+      day3: {
+        title: "दिन 3: साइलेंट अक्षर विशेष",
+        sentences: [
+          {
+            id: 1,
+            text: "Please write your name neatly on the white paper with a pen.",
+            hindiMeaning: "कृपया सफेद कागज़ पर पेन से अपना नाम साफ़-साफ़ लिखें।",
+            focusLabel: "साइलेंट 'W' (write)",
+            demoMistake: "Please vrite your name neatly on the white paper with a pen",
+            focusWords: {
+              write: { hindi: "राइट", rule: "इसमें 'W' साइलेंट है। इसे 'राइट' बोलें।", type: "silent" },
+              neatly: { hindi: "नीटली", rule: "लंबी 'ई' के साथ नीटली बोलें।", type: "basic" }
+            }
+          },
+          {
+            id: 2,
+            text: "Use a sharp knife carefully when you cut vegetables in the kitchen.",
+            hindiMeaning: "रसोई में सब्ज़ियाँ काटते समय तेज़ चाकू का सावधानी से उपयोग करें।",
+            focusLabel: "साइलेंट 'K' और 'T' (knife, kitchen)",
+            demoMistake: "Use a sarp kenife carefully when you cut vegetable in the kitchen",
+            focusWords: {
+              knife: { hindi: "नाइफ", rule: "इसमें 'K' साइलेंट है। 'कनाइफ' नहीं, 'नाइफ' बोलें।", type: "silent" },
+              sharp: { hindi: "शार्प", rule: "'श' से शुरू करें — शार्प।", type: "ssh" },
+              kitchen: { hindi: "किचन", rule: "इसमें 't' हल्का/साइलेंट रहता है — किचन।", type: "silent" }
+            }
+          },
+          {
+            id: 3,
+            text: "My friends often talk calmly after dinner on the terrace.",
+            hindiMeaning: "मेरे दोस्त रात के खाने के बाद छत पर अक्सर शांति से बात करते हैं।",
+            focusLabel: "साइलेंट 'T' और 'L' (often, talk, calmly)",
+            demoMistake: "My friends often tolk kalmly after dinner on the terrace",
+            focusWords: {
+              often: { hindi: "ऑफन", rule: "'T' साइलेंट रखना ज़्यादा स्वाभाविक है — ऑफन।", type: "silent" },
+              talk: { hindi: "टॉक", rule: "'L' साइलेंट है। 'टॉल्क' नहीं, 'टॉक' बोलें।", type: "silent" },
+              calmly: { hindi: "काम्ली", rule: "'L' साइलेंट है — काम्ली।", type: "silent" }
+            }
+          },
+          {
+            id: 4,
+            text: "Do not doubt your ability; you can climb any mountain.",
+            hindiMeaning: "अपनी क्षमता पर संदेह न करें; आप कोई भी पर्वत चढ़ सकते हैं।",
+            focusLabel: "साइलेंट 'B' (doubt, climb)",
+            demoMistake: "Do not daubt your ability you can climeb any mountain",
+            focusWords: {
+              doubt: { hindi: "डाउट", rule: "इसमें 'B' साइलेंट है। 'डाउब्ट' नहीं, 'डाउट' बोलें।", type: "silent" },
+              climb: { hindi: "क्लाइम", rule: "अंत का 'B' साइलेंट है — क्लाइम।", type: "silent" }
+            }
+          },
+          {
+            id: 5,
+            text: "The plumber fixed the pipe and cleaned his thumb with a towel.",
+            hindiMeaning: "प्लंबर ने पाइप ठीक किया और तौलिये से अपना अंगूठा साफ़ किया।",
+            focusLabel: "साइलेंट 'B' (plumber, thumb)",
+            demoMistake: "The plumber fixed the pipe and cleaned his thumbe with a towel",
+            focusWords: {
+              plumber: { hindi: "प्लमर", rule: "इसमें 'B' साइलेंट है — 'प्लम्बर' नहीं, 'प्लमर' बोलें।", type: "silent" },
+              thumb: { hindi: "थम", rule: "अंत का 'B' साइलेंट है — थम।", type: "silent" }
+            }
+          },
+          {
+            id: 6,
+            text: "Wednesday is my favorite day because we have a science quiz.",
+            hindiMeaning: "बुधवार मेरा पसंदीदा दिन है क्योंकि हमारी विज्ञान की प्रश्नोत्तरी होती है।",
+            focusLabel: "साइलेंट 'D' (Wednesday)",
+            demoMistake: "Wednes day is my favorite day because we have a science quiz",
+            focusWords: {
+              wednesday: { hindi: "वेन्ज़डे", rule: "इसमें पहला 'd' साइलेंट है — वेडनेसडे नहीं, 'वेन्ज़डे' बोलें।", type: "silent" },
+              favorite: { hindi: "फेवरिट", rule: "फे-वरिट बोलें।", type: "basic" }
+            }
+          },
+          {
+            id: 7,
+            text: "He knocked on the door and waited for half an hour.",
+            hindiMeaning: "उसने दरवाज़ा खटखटाया और आधे घंटे तक इंतज़ार किया।",
+            focusLabel: "साइलेंट 'K', 'L' और 'H' (knocked, half, hour)",
+            demoMistake: "He kenocked on the door and waited for half an hover",
+            focusWords: {
+              knocked: { hindi: "नॉक्ड", rule: "'K' साइलेंट है — नॉक्ड।", type: "silent" },
+              half: { hindi: "हाफ", rule: "'L' साइलेंट है — हाल्फ नहीं, हाफ बोलें।", type: "silent" },
+              hour: { hindi: "आवर", rule: "'H' साइलेंट है — आवर।", type: "silent" }
+            }
+          },
+          {
+            id: 8,
+            text: "Please fasten your seat belt and listen to the safety rules.",
+            hindiMeaning: "कृपया अपनी सीट बेल्ट बाँध लें और सुरक्षा नियम सुनें।",
+            focusLabel: "साइलेंट 'T' (fasten, listen)",
+            demoMistake: "Please faston your seat belt and liston to the safety rules",
+            focusWords: {
+              fasten: { hindi: "फासन", rule: "'T' साइलेंट है — फास्टन नहीं, फासन बोलें।", type: "silent" },
+              listen: { hindi: "लिसन", rule: "'T' साइलेंट है — लिसन।", type: "silent" }
+            }
+          },
+          {
+            id: 9,
+            text: "The little island has a calm beach and tall palm trees.",
+            hindiMeaning: "छोटे द्वीप पर एक शांत समुद्र तट और लंबे ताड़ के पेड़ हैं।",
+            focusLabel: "साइलेंट 'S' और 'L' (island, calm, palm)",
+            demoMistake: "The little iseland has a kalm beach and tall palme trees",
+            focusWords: {
+              island: { hindi: "आइलैंड", rule: "इसमें 'S' साइलेंट है — इसलैंड नहीं, आइलैंड बोलें।", type: "silent" },
+              calm: { hindi: "काम", rule: "'L' साइलेंट है — काम।", type: "silent" },
+              palm: { hindi: "पाम", rule: "'L' साइलेंट है — पाम।", type: "silent" }
+            }
+          },
+          {
+            id: 10,
+            text: "Every honest person knows the right answer in their heart.",
+            hindiMeaning: "हर ईमानदार व्यक्ति अपने दिल में सही उत्तर जानता है।",
+            focusLabel: "साइलेंट 'H', 'K', 'W' (honest, knows, answer)",
+            demoMistake: "Every harvest person nows the right ansver in their heart",
+            focusWords: {
+              honest: { hindi: "ऑनेस्ट", rule: "'H' साइलेंट है — ऑनेस्ट।", type: "silent" },
+              knows: { hindi: "नोज़", rule: "'K' साइलेंट है — नोज़।", type: "silent" },
+              answer: { hindi: "आंसर", rule: "इसमें 'W' साइलेंट है — आंस्वर नहीं, आंसर बोलें।", type: "silent" }
+            }
+          }
+        ]
+      },
+      day4: {
+        title: "दिन 4: घर और बाज़ार बातचीत",
+        sentences: [
+          {
+            id: 1,
+            text: "Excuse me, could you tell me the price of these fresh mangoes?",
+            hindiMeaning: "माफ़ कीजिए, क्या आप मुझे इन ताज़े आमों का दाम बता सकते हैं?",
+            focusLabel: "साइलेंट 'L' और SH (could, fresh)",
+            demoMistake: "Excuse me culd you tell me the price of these press mangoes",
+            focusWords: {
+              could: { hindi: "कुड", rule: "'L' साइलेंट है — कुल्ड नहीं, कुड बोलें।", type: "silent" },
+              fresh: { hindi: "फ्रेश", rule: "अंत में 'श' बोलें — फ्रेश।", type: "ssh" }
+            }
+          },
+          {
+            id: 2,
+            text: "I need two kilos of potatoes, some onions, and green chilies.",
+            hindiMeaning: "मुझे दो किलो आलू, कुछ प्याज़ और हरी मिर्च चाहिए।",
+            focusLabel: "दैनिक शब्द (potatoes, onions, chilies)",
+            demoMistake: "I need two kilos of potato some anion and green silly",
+            focusWords: {
+              potatoes: { hindi: "पोटेटोज़", rule: "पो-टे-टोज़ साफ़ बोलें।", type: "basic" },
+              onions: { hindi: "अनियन्ज़", rule: "'ओनियन्स' नहीं, 'अनियन्ज़' बोलें।", type: "basic" }
+            }
+          },
+          {
+            id: 3,
+            text: "Please give me a paper bag and check the receipt carefully.",
+            hindiMeaning: "कृपया मुझे एक कागज़ का थैला दें और रसीद ध्यान से जाँच लें।",
+            focusLabel: "साइलेंट 'P' (receipt)",
+            demoMistake: "Please give me a paper bag and check the resipt carefully",
+            focusWords: {
+              receipt: { hindi: "रिसीट", rule: "इसमें 'P' साइलेंट है — रिसीप्ट नहीं, 'रिसीट' बोलें।", type: "silent" },
+              carefully: { hindi: "केयरफुली", rule: "के-यर-फुली आराम से बोलें।", type: "basic" }
+            }
+          },
+          {
+            id: 4,
+            text: "Mother is making hot tea and delicious snacks in the evening.",
+            hindiMeaning: "माँ शाम को गरम चाय और स्वादिष्ट नाश्ता बना रही हैं।",
+            focusLabel: "SH और S (delicious, snacks)",
+            demoMistake: "Mother is making hot tea and delisious isnacks in the evening",
+            focusWords: {
+              delicious: { hindi: "डिलीशस", rule: "'cious' की ध्वनि 'शस' होती है — डिलीशस।", type: "ssh" },
+              snacks: { hindi: "स्नैक्स", rule: "'इस्नैक्स' नहीं, सीधे 'स्नैक्स' बोलें।", type: "ssh" }
+            }
+          },
+          {
+            id: 5,
+            text: "Can I pay using my phone, or do you prefer cash?",
+            hindiMeaning: "क्या मैं अपने फ़ोन से भुगतान कर सकता हूँ, या आप नकद पसंद करते हैं?",
+            focusLabel: "SH ध्वनि और प्रश्न लहजा (prefer, cash)",
+            demoMistake: "Can I pay using my phone or do you preffer cas",
+            focusWords: {
+              prefer: { hindi: "प्रिफ़र", rule: "प्रि-फ़र बोलें।", type: "basic" },
+              cash: { hindi: "कैश", rule: "अंत में साफ़ 'श' — कैश ('कैस' नहीं)।", type: "ssh" }
+            }
+          },
+          {
+            id: 6,
+            text: "The bakery across the street sells soft bread and chocolate cake.",
+            hindiMeaning: "सड़क के पार की बेकरी नरम ब्रेड और चॉकलेट केक बेचती है।",
+            focusLabel: "दैनिक शब्द (street, sells, chocolate)",
+            demoMistake: "The bakery across the istreet shells soft bread and choco late cake",
+            focusWords: {
+              street: { hindi: "स्ट्रीट", rule: "'इस्ट्रीट' नहीं, सीधे 'स्ट्रीट' बोलें।", type: "ssh" },
+              chocolate: { hindi: "चॉकलेट", rule: "दो हिस्सों में बोलें: चॉक-लेट (चोकोलेट नहीं)।", type: "basic" }
+            }
+          },
+          {
+            id: 7,
+            text: "Please switch off the lights and fan before leaving the room.",
+            hindiMeaning: "कमरे से बाहर निकलने से पहले कृपया लाइट और पंखा बंद कर दें।",
+            focusLabel: "SW और V (switch, leaving)",
+            demoMistake: "Please iswitch off the lights and fan before living the room",
+            focusWords: {
+              switch: { hindi: "स्विच", rule: "'इस्विच' नहीं, सीधे 'स्विच' बोलें।", type: "ssh" },
+              leaving: { hindi: "लीविंग", rule: "लंबी 'ई' और 'V' — लीविंग।", type: "vw" }
+            }
+          },
+          {
+            id: 8,
+            text: "Our neighbors are very helpful and always welcome guests warmly.",
+            hindiMeaning: "हमारे पड़ोसी बहुत मददगार हैं और हमेशा मेहमानों का गर्मजोशी से स्वागत करते हैं।",
+            focusLabel: "V और W (very, welcome, warmly)",
+            demoMistake: "Our neighbors are berry helpful and always velcome guests varmly",
+            focusWords: {
+              neighbors: { hindi: "नेबर्ज़", rule: "'gh' साइलेंट है — नेबर्ज़।", type: "silent" },
+              welcome: { hindi: "वेलकम", rule: "'W' होंठ गोल — वेलकम।", type: "vw" },
+              warmly: { hindi: "वॉर्मली", rule: "'W' होंठ गोल — वॉर्मली।", type: "vw" }
+            }
+          },
+          {
+            id: 9,
+            text: "I will clean my cupboard and arrange my books properly today.",
+            hindiMeaning: "मैं आज अपनी अलमारी साफ़ करूँगा और किताबें ठीक से रखूँगा।",
+            focusLabel: "साइलेंट 'P' (cupboard)",
+            demoMistake: "I will clean my cupbord and arrange my books properly today",
+            focusWords: {
+              cupboard: { hindi: "कबर्ड", rule: "इसमें 'P' साइलेंट है — कपबोर्ड नहीं, 'कबर्ड' बोलें।", type: "silent" },
+              arrange: { hindi: "अरेंज", rule: "अ-रेंज बोलें।", type: "basic" }
+            }
+          },
+          {
+            id: 10,
+            text: "Thank you so much for your help; have a wonderful evening.",
+            hindiMeaning: "आपकी मदद के लिए बहुत-बहुत धन्यवाद; आपकी शाम शानदार रहे।",
+            focusLabel: "शिष्टाचार और W (wonderful, evening)",
+            demoMistake: "Thank you so much for your help have a vonderful evening",
+            focusWords: {
+              wonderful: { hindi: "वंडरफुल", rule: "'W' होंठ गोल — वंडरफुल।", type: "vw" },
+              evening: { hindi: "ईवनिंग", rule: "ईव-निंग बोलें (इव-नि-ंग नहीं)।", type: "vw" }
+            }
+          }
+        ]
+      },
+      day5: {
+        title: "दिन 5: स्कूल, नौकरी व आत्मविश्वास",
+        sentences: [
+          {
+            id: 1,
+            text: "Good morning everyone, I am happy to introduce myself today.",
+            hindiMeaning: "सुप्रभात सभी को, आज अपना परिचय देते हुए मुझे खुशी हो रही है।",
+            focusLabel: "परिचय और स्पष्टता (everyone, introduce)",
+            demoMistake: "Good morning every one I am happy to introdus myself today",
+            focusWords: {
+              everyone: { hindi: "एवरीवन", rule: "एव-री-वन बोलें।", type: "vw" },
+              introduce: { hindi: "इंट्रोड्यूस", rule: "इंट्रो-ड्यूस साफ़ बोलें।", type: "basic" }
+            }
+          },
+          {
+            id: 2,
+            text: "I have completed my twelfth class and now I am improving my skills.",
+            hindiMeaning: "मैंने अपनी बारहवीं कक्षा पूरी कर ली है और अब मैं अपने कौशल सुधार रहा हूँ।",
+            focusLabel: "S और V (completed, skills, improving)",
+            demoMistake: "I have completed my twelve class and now I am improving my iskills",
+            focusWords: {
+              twelfth: { hindi: "ट्वेल्फ्थ", rule: "अंत में हल्का 'थ' बोलें — ट्वेल्फ्थ।", type: "basic" },
+              skills: { hindi: "स्किल्ज़", rule: "'इस्किल्स' नहीं, सीधे 'स्किल्ज़' बोलें।", type: "ssh" }
+            }
+          },
+          {
+            id: 3,
+            text: "My biggest strength is that I learn new things very quickly.",
+            hindiMeaning: "मेरी सबसे बड़ी ताकत यह है कि मैं नई चीज़ें बहुत जल्दी सीखता हूँ।",
+            focusLabel: "S और V (strength, very, quickly)",
+            demoMistake: "My biggest istrength is that I learn new tings berry quickly",
+            focusWords: {
+              strength: { hindi: "स्ट्रेंथ", rule: "'इस्ट्रेंथ' नहीं, सीधे 'स्ट्रेंथ' बोलें।", type: "ssh" },
+              very: { hindi: "वेरी", rule: "'V' दाँत-होंठ से — वेरी।", type: "vw" }
+            }
+          },
+          {
+            id: 4,
+            text: "I enjoy working in a team and sharing creative ideas.",
+            hindiMeaning: "मुझे टीम में काम करना और रचनात्मक विचार साझा करना पसंद है।",
+            focusLabel: "W, SH और V (working, sharing, creative)",
+            demoMistake: "I enjoy vorking in a team and saring creative ideas",
+            focusWords: {
+              working: { hindi: "वर्किंग", rule: "'W' होंठ गोल — वर्किंग।", type: "vw" },
+              sharing: { hindi: "शेयरिंग", rule: "'श' बोलें — शेयरिंग ('सेयरिंग' नहीं)।", type: "ssh" },
+              creative: { hindi: "क्रिएटिव", rule: "क्रि-ए-टिव बोलें।", type: "vw" }
+            }
+          },
+          {
+            id: 5,
+            text: "Could you please repeat that question slowly so I can answer well?",
+            hindiMeaning: "क्या आप कृपया वह प्रश्न धीरे दोहरा सकते हैं ताकि मैं अच्छा उत्तर दे सकूँ?",
+            focusLabel: "साइलेंट अक्षर (could, question, answer)",
+            demoMistake: "Culd you please repeat that queschan islowly so I can ansver well",
+            focusWords: {
+              could: { hindi: "कुड", rule: "'L' साइलेंट है — कुड।", type: "silent" },
+              slowly: { hindi: "स्लोली", rule: "'इस्लोली' नहीं, सीधे 'स्लोली' बोलें।", type: "ssh" },
+              answer: { hindi: "आंसर", rule: "'W' साइलेंट है — आंसर।", type: "silent" }
+            }
+          },
+          {
+            id: 6,
+            text: "Regular practice removes fear and builds strong confidence.",
+            hindiMeaning: "नियमित अभ्यास डर को दूर करता है और मज़बूत आत्मविश्वास बनाता है।",
+            focusLabel: "S और V (practice, removes, strong, confidence)",
+            demoMistake: "Regular practice remowes fear and builds istrong confidence",
+            focusWords: {
+              removes: { hindi: "रिमूव्ज़", rule: "'V' साफ़ बोलें — रिमूव्ज़।", type: "vw" },
+              strong: { hindi: "स्ट्रॉन्ग", rule: "'इस्ट्रॉन्ग' नहीं, सीधे 'स्ट्रॉन्ग' बोलें।", type: "ssh" }
+            }
+          },
+          {
+            id: 7,
+            text: "I respect my teachers and follow their schedule every week.",
+            hindiMeaning: "मैं अपने शिक्षकों का सम्मान करता हूँ और हर हफ्ते उनकी समय-सारणी का पालन करता हूँ।",
+            focusLabel: "SH और W (schedule, week)",
+            demoMistake: "I respect my teachers and follow their skedule every veek",
+            focusWords: {
+              schedule: { hindi: "शेड्यूल", rule: "भारतीय/ब्रिटिश इंग्लिश में 'शेड्यूल' बोलें।", type: "ssh" },
+              week: { hindi: "वीक", rule: "'W' होंठ गोल और लंबी 'ई' — वीक।", type: "vw" }
+            }
+          },
+          {
+            id: 8,
+            text: "Reading a short English story aloud improves pronunciation fast.",
+            hindiMeaning: "एक छोटी इंग्लिश कहानी ज़ोर से पढ़ने से उच्चारण तेज़ी से सुधरता है।",
+            focusLabel: "SH और कठिन शब्द (short, story, pronunciation)",
+            demoMistake: "Reading a sort English istory aloud improves pronounsiation fast",
+            focusWords: {
+              short: { hindi: "शॉर्ट", rule: "'श' बोलें — शॉर्ट।", type: "ssh" },
+              story: { hindi: "स्टोरी", rule: "'इस्टोरी' नहीं, सीधे 'स्टोरी' बोलें।", type: "ssh" },
+              pronunciation: { hindi: "प्रनन्सिएशन", rule: "'प्रोनाउंसिएशन' नहीं, 'प्र-नन्सि-एशन' बोलें।", type: "basic" }
+            }
+          },
+          {
+            id: 9,
+            text: "I believe that hard work and honesty always bring success.",
+            hindiMeaning: "मेरा मानना है कि कड़ी मेहनत और ईमानदारी हमेशा सफलता लाती है।",
+            focusLabel: "V, W और साइलेंट H (believe, work, honesty)",
+            demoMistake: "I belive that hard vork and harvest always bring suksess",
+            focusWords: {
+              believe: { hindi: "बिलीव", rule: "लंबी 'ई' और 'V' — बिलीव।", type: "vw" },
+              honesty: { hindi: "ऑनेस्टी", rule: "'H' साइलेंट है — ऑनेस्टी।", type: "silent" },
+              success: { hindi: "सक्सेस", rule: "सक-सेस साफ़ बोलें।", type: "ssh" }
+            }
+          },
+          {
+            id: 10,
+            text: "I am ready to learn something new and grow better every day.",
+            hindiMeaning: "मैं हर दिन कुछ नया सीखने और बेहतर बनने के लिए तैयार हूँ।",
+            focusLabel: "फ्लूएंसी और आत्मविश्वास (ready, something, every)",
+            demoMistake: "I am ready to learn sumting new and grow better ewery day",
+            focusWords: {
+              something: { hindi: "समथिंग", rule: "'th' को 'थ' बोलें — समथिंग।", type: "basic" },
+              every: { hindi: "एवरी", rule: "'V' दाँत-होंठ से — एवरी।", type: "vw" }
+            }
+          }
+        ]
+      }
+    };
+
+    const HOMOPHONES = {
+      "know": ["no"], "knows": ["nose"], "hour": ["our", "are", "ar"],
+      "sun": ["son"], "buy": ["by", "bye"], "for": ["four", "4"],
+      "one": ["won", "1"], "to": ["too", "two", "2"], "six": ["6"],
+      "o'clock": ["oclock", "clock", "6:00", "600"], "in": ["inn"],
+      "weather": ["whether"], "met": ["mat"], "an": ["and", "in"],
+      "rahul": ["raul", "rahu"], "write": ["right"], "week": ["weak"],
+      "wait": ["weight"], "two": ["to", "too", "2"], "five": ["5"],
+      "seven": ["7"], "twelfth": ["12th"]
+    };
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    const state = {
+      packKey: "day1",
+      sentences: DAILY_PACKS.day1.sentences,
+      currentIndex: 0,
+      speechRate: 0.9,
+      isRecording: false,
+      recognition: null,
+      mediaRecorder: null,
+      audioChunks: [],
+      recordStartTime: 0,
+      latestTranscript: "",
+      results: {},
+      weakWords: {},
+      geminiApiKey: "",
+      customTopic: "",
+      isGenerating: false
+    };
+
+    // =========================================================================
+    // 3. DOM ELEMENTS
+    // =========================================================================
+    const els = {
+      chatContainer: document.getElementById("chatContainer"),
+      chatMessages: document.getElementById("chatMessages"),
+      sentenceStepper: document.getElementById("sentenceStepper"),
+      dayPackSelect: document.getElementById("dayPackSelect"),
+      aiModePill: document.getElementById("aiModePill"),
+      iframeMicBanner: document.getElementById("iframeMicBanner"),
+      btnOpenGuideFromBanner: document.getElementById("btnOpenGuideFromBanner"),
+      dockSentenceLabel: document.getElementById("dockSentenceLabel"),
+      dockFocusTag: document.getElementById("dockFocusTag"),
+      dockSentenceText: document.getElementById("dockSentenceText"),
+      btnListenSentence: document.getElementById("btnListenSentence"),
+      btnListenSlow: document.getElementById("btnListenSlow"),
+      btnMic: document.getElementById("btnMic"),
+      btnMicLabel: document.getElementById("btnMicLabel"),
+      liveTranscriptBox: document.getElementById("liveTranscriptBox"),
+      recordingStatusTitle: document.getElementById("recordingStatusTitle"),
+      liveTranscriptText: document.getElementById("liveTranscriptText"),
+      btnStopRecording: document.getElementById("btnStopRecording"),
+      btnPrevSentence: document.getElementById("btnPrevSentence"),
+      btnNextSentence: document.getElementById("btnNextSentence"),
+      btnSpeedToggle: document.getElementById("btnSpeedToggle"),
+      btnNewDailySet: document.getElementById("btnNewDailySet"),
+      btnReport: document.getElementById("btnReport"),
+      headerScoreBadge: document.getElementById("headerScoreBadge"),
+      btnSettings: document.getElementById("btnSettings"),
+      btnReset: document.getElementById("btnReset"),
+      btnToggleManual: document.getElementById("btnToggleManual"),
+      manualTestDrawer: document.getElementById("manualTestDrawer"),
+      btnCloseManual: document.getElementById("btnCloseManual"),
+      btnDemoMistake: document.getElementById("btnDemoMistake"),
+      btnDemoCorrect: document.getElementById("btnDemoCorrect"),
+      manualForm: document.getElementById("manualForm"),
+      manualInput: document.getElementById("manualInput"),
+      reportModal: document.getElementById("reportModal"),
+      reportBody: document.getElementById("reportBody"),
+      btnCloseReport: document.getElementById("btnCloseReport"),
+      btnCloseReportBottom: document.getElementById("btnCloseReportBottom"),
+      btnCopyReport: document.getElementById("btnCopyReport"),
+      settingsModal: document.getElementById("settingsModal"),
+      btnCloseSettings: document.getElementById("btnCloseSettings"),
+      tabBtnAi: document.getElementById("tabBtnAi"),
+      tabBtnSites: document.getElementById("tabBtnSites"),
+      tabPanelAi: document.getElementById("tabPanelAi"),
+      tabPanelSites: document.getElementById("tabPanelSites"),
+      inputGeminiKey: document.getElementById("inputGeminiKey"),
+      inputCustomTopic: document.getElementById("inputCustomTopic"),
+      btnSaveSettings: document.getElementById("btnSaveSettings"),
+      btnClearKey: document.getElementById("btnClearKey"),
+      toast: document.getElementById("toast")
+    };
+
+    // =========================================================================
+    // 4. UTILITIES
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(msg) {
+      els.toast.textContent = msg;
+      els.toast.classList.remove("opacity-0");
+      els.toast.classList.add("opacity-100");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        els.toast.classList.remove("opacity-100");
+        els.toast.classList.add("opacity-0");
+      }, 3200);
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function speakEnglish(text, rate = state.speechRate) {
+      if (!("speechSynthesis" in window)) {
+        showToast("आपके ब्राउज़र में ऑडियो स्पीच उपलब्ध नहीं है।");
+        return;
+      }
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        const voices = window.speechSynthesis.getVoices();
+        const preferred =
+          voices.find(v => v.lang === "en-IN") ||
+          voices.find(v => v.lang.startsWith("en-GB")) ||
+          voices.find(v => v.lang.startsWith("en-US")) ||
+          voices.find(v => v.lang.startsWith("en"));
+        if (preferred) utter.voice = preferred;
+        utter.lang = preferred ? preferred.lang : "en-IN";
+        utter.rate = rate;
+        utter.pitch = 1;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {
+        showToast("ऑडियो चलाने में समस्या आई।");
+      }
+    }
+
+    function normalizeWord(w) {
+      return w.toLowerCase().replace(/[^a-z0-9']/g, "").replace(/^'+|'+$/g, "");
+    }
+
+    function tokenize(sentence) {
+      const cleaned = sentence.replace(/\b6:00\b/g, "six o'clock").replace(/\b6\b/g, "six");
+      return cleaned
+        .split(/\s+/)
+        .map(raw => ({ raw, norm: normalizeWord(raw) }))
+        .filter(t => t.norm.length > 0);
+    }
+
+    function levenshtein(a, b) {
+      const m = a.length, n = b.length;
+      if (m === 0) return n;
+      if (n === 0) return m;
+      const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+      for (let i = 0; i <= m; i++) dp[i][0] = i;
+      for (let j = 0; j <= n; j++) dp[0][j] = j;
+      for (let i = 1; i <= m; i++) {
+        for (let j = 1; j <= n; j++) {
+          const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+          dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+        }
+      }
+      return dp[m][n];
+    }
+
+    function isWordMatch(expectedNorm, spokenNorm, isFocusWord) {
+      if (!spokenNorm) return false;
+      if (expectedNorm === spokenNorm) return true;
+      if (HOMOPHONES[expectedNorm] && HOMOPHONES[expectedNorm].includes(spokenNorm)) return true;
+      if (isFocusWord) return false;
+      if (expectedNorm.length >= 5 && levenshtein(expectedNorm, spokenNorm) <= 1) return true;
+      return false;
+    }
+
+    function formatSentenceWithFocus(sentenceObj) {
+      const fw = sentenceObj.focusWords || {};
+      return sentenceObj.text.split(" ").map(word => {
+        const norm = normalizeWord(word);
+        if (fw[norm]) {
+          return `<span class="font-bold text-indigo-700 underline decoration-indigo-300 decoration-2 underline-offset-2">${escapeHtml(word)}</span>`;
+        }
+        return escapeHtml(word);
+      }).join(" ");
+    }
+
+    function blobToBase64(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          const res = String(reader.result || "");
+          const idx = res.indexOf(",");
+          resolve(idx >= 0 ? res.slice(idx + 1) : res);
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    function updateAiModeUI() {
+      if (state.geminiApiKey) {
+        els.aiModePill.textContent = "✨ Gemini AI ऑडियो चालू";
+        els.aiModePill.className = "hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0";
+      } else {
+        els.aiModePill.textContent = "ब्राउज़र वॉइस मोड";
+        els.aiModePill.className = "hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200 shrink-0";
+      }
+    }
+
+    // =========================================================================
+    // 5. DAILY 10-SENTENCE GENERATOR (Offline Smart Mix + Gemini AI Unlimited)
+    // =========================================================================
+    async function generateNewDailyTenSentences() {
+      if (state.isGenerating) return;
+
+      // If Gemini API key is configured, generate 10 brand-new AI sentences!
+      if (state.geminiApiKey) {
+        state.isGenerating = true;
+        els.btnNewDailySet.disabled = true;
+        showToast("AI आज के 10 नए वाक्य तैयार कर रहा है...");
+        appendBotMessage(`<p class="text-xs sm:text-sm text-indigo-700 font-semibold flex items-center gap-2"><i data-lucide="sparkles" class="w-4 h-4"></i> आज के 10 नए इंग्लिश वाक्य तैयार किए जा रहे हैं...</p>`);
+
+        const topic = state.customTopic.trim() || "रोज़मर्रा की बातचीत, स्कूल, परिवार और सामान्य जीवन";
+        const prompt = `Create exactly 10 simple, encouraging English sentences for a 12th-pass Hindi-medium student to practice pronunciation today. Topic: "${topic}".
+Include a mix of S/SH words, V/W words, and common silent-letter words (like walk, listen, honest, know, hour, write, knife, doubt, cupboard, Wednesday, etc.).
+Return ONLY valid JSON (no markdown fences) as an array of 10 objects with this exact structure:
+[
+  {
+    "id": 1,
+    "text": "English sentence here.",
+    "hindiMeaning": "Simple Hindi meaning",
+    "focusLabel": "Short Hindi focus label",
+    "demoMistake": "Same sentence with 1-2 realistic Hindi-medium pronunciation errors written phonetically in English",
+    "focusWords": {
+      "wordlower": { "hindi": "हिंदी उच्चारण", "rule": "1-line Hindi tip", "type": "ssh|vw|silent|basic" }
+    }
+  }
+]`;
+
+        try {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.geminiApiKey)}`;
+          const resp = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: { responseMimeType: "application/json" }
+            })
+          });
+          if (!resp.ok) throw new Error("API status " + resp.status);
+          const data = await resp.json();
+          const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+          const cleaned = rawText.replace(/```json|```/g, "").trim();
+          const parsed = JSON.parse(cleaned);
+          if (!Array.isArray(parsed) || parsed.length < 5) throw new Error("Invalid format");
+
+          const formatted = parsed.slice(0, 10).map((item, idx) => ({
+            id: idx + 1,
+            text: String(item.text || ""),
+            hindiMeaning: String(item.hindiMeaning || ""),
+            focusLabel: String(item.focusLabel || "दैनिक उच्चारण अभ्यास"),
+            demoMistake: String(item.demoMistake || item.text || ""),
+            focusWords: item.focusWords && typeof item.focusWords === "object" ? item.focusWords : {}
+          }));
+
+          state.packKey = "custom";
+          state.sentences = formatted;
+          state.currentIndex = 0;
+          state.results = {};
+          els.dayPackSelect.value = "custom";
+          saveCustomSet(formatted);
+          renderStepper();
+          updateDock();
+          updateHeaderScore();
+          appendBotMessage(`<p class="font-bold text-emerald-700">✨ आज के 10 बिल्कुल नए AI वाक्य तैयार हैं! आइए वाक्य 1 से शुरू करें:</p>`);
+          sendSentencePromptMessage(0, false);
+          showToast("10 नए AI वाक्य तैयार हो गए!");
+        } catch (err) {
+          showToast("AI से नए वाक्य नहीं बन सके — स्मार्ट ऑफलाइन सेट बनाया जा रहा है।");
+          generateOfflineFreshTen();
+        } finally {
+          state.isGenerating = false;
+          els.btnNewDailySet.disabled = false;
+        }
+        return;
+      }
+
+      // Without API key: create a fresh shuffled 10-sentence set from the 50-sentence bank
+      generateOfflineFreshTen();
+    }
+
+    function generateOfflineFreshTen() {
+      const allPool = [
+        ...DAILY_PACKS.day1.sentences,
+        ...DAILY_PACKS.day2.sentences,
+        ...DAILY_PACKS.day3.sentences,
+        ...DAILY_PACKS.day4.sentences,
+        ...DAILY_PACKS.day5.sentences
+      ];
+      // Fisher-Yates shuffle
+      const copy = allPool.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      const picked = copy.slice(0, 10).map((s, idx) => ({ ...s, id: idx + 1 }));
+      state.packKey = "custom";
+      state.sentences = picked;
+      state.currentIndex = 0;
+      state.results = {};
+      els.dayPackSelect.value = "custom";
+      saveCustomSet(picked);
+      renderStepper();
+      updateDock();
+      updateHeaderScore();
+      appendBotMessage(`
+        <p class="font-bold text-emerald-700">✨ आज का नया 10 वाक्यों का मिक्स अभ्यास सेट तैयार है!</p>
+        <p class="text-xs text-slate-600">इसमें S/SH, V/W, साइलेंट अक्षर और दैनिक बातचीत के नए वाक्य शामिल हैं। (असीमित AI वाक्य बनाने के लिए ऊपर ⚙️ सेटिंग्स में Gemini API Key जोड़ें।)</p>
+      `);
+      sendSentencePromptMessage(0, false);
+      showToast("नए 10 वाक्यों का सेट तैयार है!");
+    }
+
+    // =========================================================================
+    // 6. PRONUNCIATION CHECKER (Local STT + Real Gemini Audio Listening)
+    // =========================================================================
+    function evaluateSpeechLocal(sentenceObj, spokenText, durationSec) {
+      const targetTokens = tokenize(sentenceObj.text);
+      const spokenTokens = tokenize(spokenText);
+      const fw = sentenceObj.focusWords || {};
+      const wordResults = [];
+      let sIdx = 0;
+
+      for (let tIdx = 0; tIdx < targetTokens.length; tIdx++) {
+        const target = targetTokens[tIdx];
+        const isFocus = Boolean(fw[target.norm]);
+        let matched = false;
+        let matchedSpoken = null;
+
+        for (let look = 0; look <= 2 && sIdx + look < spokenTokens.length; look++) {
+          const cand = spokenTokens[sIdx + look];
+          if (isWordMatch(target.norm, cand.norm, isFocus)) {
+            matched = true;
+            matchedSpoken = cand.raw;
+            sIdx = sIdx + look + 1;
+            break;
+          }
+        }
+
+        if (!matched) {
+          let heardInstead = null;
+          if (sIdx < spokenTokens.length) {
+            const nextTarget = targetTokens[tIdx + 1];
+            const currSpoken = spokenTokens[sIdx];
+            const matchesNext = nextTarget && isWordMatch(nextTarget.norm, currSpoken.norm, Boolean(fw[nextTarget.norm]));
+            if (!matchesNext) {
+              heardInstead = currSpoken.raw;
+              sIdx++;
+            }
+          }
+          wordResults.push({
+            raw: target.raw,
+            norm: target.norm,
+            correct: false,
+            isFocus,
+            heard: heardInstead,
+            tip: fw[target.norm] || null
+          });
+        } else {
+          wordResults.push({
+            raw: target.raw,
+            norm: target.norm,
+            correct: true,
+            isFocus,
+            heard: matchedSpoken,
+            tip: fw[target.norm] || null
+          });
+        }
+      }
+
+      const correctCount = wordResults.filter(w => w.correct).length;
+      const accuracy = Math.round((correctCount / Math.max(targetTokens.length, 1)) * 100);
+      const missedWords = wordResults.filter(w => !w.correct);
+      const focusMissed = missedWords.filter(w => w.isFocus);
+      const safeDuration = Math.max(durationSec || 4, 1.5);
+      const wpm = Math.round((spokenTokens.length / safeDuration) * 60);
+
+      let fluencyLabel = "सहज रफ़्तार (अच्छा)";
+      if (wpm < 65) fluencyLabel = "थोड़ा धीमा / अटक-अटक कर";
+      else if (wpm > 165) fluencyLabel = "काफ़ी तेज़ (थोड़ा रुककर बोलें)";
+
+      return {
+        sentenceId: sentenceObj.id,
+        accuracy,
+        wpm,
+        fluencyLabel,
+        wordResults,
+        missedWords,
+        focusMissed,
+        spokenText,
+        aiNote: null
+      };
+    }
+
+    async function evaluateAudioWithGemini(sentenceObj, audioBlob, fallbackTranscript, durationSec) {
+      const base64Audio = await blobToBase64(audioBlob);
+      const mimeType = (audioBlob.type || "audio/webm").split(";")[0];
+
+      const prompt = `You are a warm, encouraging English pronunciation coach for a 12th-pass Hindi-medium student.
+The student was asked to read this exact English sentence aloud:
+"${sentenceObj.text}"
+
+Listen carefully to the student's actual audio recording! Check:
+1. S vs SH sounds (e.g. sun/shines, school/ischool)
+2. V vs W sounds (e.g. village/very vs wake/walk/water)
+3. Silent letters (e.g. walk, listen, honest, know, hour, write, knife, doubt)
+4. Fluency, pauses, and word clarity.
+
+Return ONLY valid JSON (no markdown fences) in this exact format:
+{
+  "heardTranscript": "what the student actually said in English",
+  "accuracy": 0-100,
+  "fluencyLabel": "short Hindi fluency comment",
+  "overallComment": "1-2 encouraging sentences in Hindi",
+  "mistakes": [
+    {
+      "word": "exact target word from sentence (lowercase)",
+      "heardAs": "how it sounded (in Hindi or English)",
+      "hindiPronunciation": "सही हिंदी उच्चारण",
+      "tip": "1 clear Hindi tip on how to fix mouth/tongue/sound"
+    }
+  ]
+}`;
+
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.geminiApiKey)}`;
+      const resp = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{
+            parts: [
+              { text: prompt },
+              { inlineData: { mimeType, data: base64Audio } }
+            ]
+          }],
+          generationConfig: { responseMimeType: "application/json" }
+        })
+      });
+
+      if (!resp.ok) throw new Error("Gemini Audio API error " + resp.status);
+      const data = await resp.json();
+      const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      const parsed = JSON.parse(rawText.replace(/```json|```/g, "").trim());
+
+      const mistakesMap = {};
+      (parsed.mistakes || []).forEach(m => {
+        const key = normalizeWord(m.word || "");
+        if (key) mistakesMap[key] = m;
+      });
+
+      const targetTokens = tokenize(sentenceObj.text);
+      const fw = sentenceObj.focusWords || {};
+      const wordResults = targetTokens.map(t => {
+        const aiErr = mistakesMap[t.norm];
+        if (aiErr) {
+          return {
+            raw: t.raw,
+            norm: t.norm,
+            correct: false,
+            isFocus: Boolean(fw[t.norm]),
+            heard: aiErr.heardAs || null,
+            tip: {
+              hindi: aiErr.hindiPronunciation || (fw[t.norm]?.hindi || "सही उच्चारण सुनें"),
+              rule: aiErr.tip || (fw[t.norm]?.rule || "इस शब्द को धीरे और साफ़ बोलें।"),
+              type: fw[t.norm]?.type || "basic"
+            }
+          };
+        }
+        return {
+          raw: t.raw,
+          norm: t.norm,
+          correct: true,
+          isFocus: Boolean(fw[t.norm]),
+          heard: t.raw,
+          tip: fw[t.norm] || null
+        };
+      });
+
+      const missedWords = wordResults.filter(w => !w.correct);
+      return {
+        sentenceId: sentenceObj.id,
+        accuracy: typeof parsed.accuracy === "number" ? Math.max(0, Math.min(100, Math.round(parsed.accuracy))) : Math.round(((wordResults.length - missedWords.length) / Math.max(wordResults.length, 1)) * 100),
+        wpm: Math.round((targetTokens.length / Math.max(durationSec || 4, 1.5)) * 60),
+        fluencyLabel: parsed.fluencyLabel || "सहज रफ़्तार",
+        wordResults,
+        missedWords,
+        focusMissed: missedWords.filter(w => w.isFocus),
+        spokenText: parsed.heardTranscript || fallbackTranscript || "(ऑडियो रिकॉर्डिंग)",
+        aiNote: parsed.overallComment || null,
+        isAiAudioChecked: true
+      };
+    }
+
+    // =========================================================================
+    // 7. CHAT RENDERING
+    // =========================================================================
+    function scrollToBottom() {
+      requestAnimationFrame(() => {
+        els.chatContainer.scrollTop = els.chatContainer.scrollHeight;
+      });
+    }
+
+    function appendBotMessage(htmlContent) {
+      const wrapper = document.createElement("div");
+      wrapper.className = "flex items-start gap-2.5 fade-in-up";
+      wrapper.innerHTML = `
+        <div class="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-sm">
+          <i data-lucide="bot" class="w-4 h-4"></i>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl rounded-tl-sm px-4 py-3 shadow-sm max-w-[90%] sm:max-w-[85%] text-sm text-slate-800 space-y-2.5">
+          ${htmlContent}
+        </div>
+      `;
+      els.chatMessages.appendChild(wrapper);
+      if (window.lucide) lucide.createIcons({ nodes: [wrapper] });
+      scrollToBottom();
+    }
+
+    function appendUserMessage(spokenText, audioUrl) {
+      const wrapper = document.createElement("div");
+      wrapper.className = "flex items-start justify-end gap-2.5 fade-in-up";
+      const audioHtml = audioUrl
+        ? `<div class="mt-2 pt-2 border-t border-indigo-500/40">
+             <audio controls src="${audioUrl}" class="h-8 w-56 max-w-full"></audio>
+           </div>`
+        : "";
+      wrapper.innerHTML = `
+        <div class="bg-indigo-600 text-white rounded-2xl rounded-tr-sm px-4 py-2.5 shadow-sm max-w-[88%] sm:max-w-[78%] text-sm">
+          <p class="text-[11px] text-indigo-200 font-medium mb-0.5">आपने बोला:</p>
+          <p class="font-medium leading-relaxed">"${escapeHtml(spokenText)}"</p>
+          ${audioHtml}
+        </div>
+        <div class="w-8 h-8 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center shrink-0 mt-0.5">
+          <i data-lucide="user" class="w-4 h-4"></i>
+        </div>
+      `;
+      els.chatMessages.appendChild(wrapper);
+      if (window.lucide) lucide.createIcons({ nodes: [wrapper] });
+      scrollToBottom();
+    }
+
+    function sendSentencePromptMessage(index, isIntro = false) {
+      const s = state.sentences[index];
+      const fw = s.focusWords || {};
+      const focusChips = Object.entries(fw).map(([word, info]) => `
+        <button type="button" data-speak-word="${escapeHtml(word)}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 text-xs font-medium transition">
+          <i data-lucide="volume-2" class="w-3.5 h-3.5 text-indigo-600"></i>
+          <span class="font-bold">${escapeHtml(word)}</span>
+          <span class="text-slate-500">(${escapeHtml(info.hindi)})</span>
+        </button>
+      `).join("");
+
+      const introBanner = isIntro
+        ? `<div class="pb-2 mb-2 border-b border-slate-100">
+             <p class="font-bold text-indigo-700 text-base">नमस्ते! मैं आपका दैनिक इंग्लिश उच्चारण कोच हूँ।</p>
+             <p class="text-slate-600 text-xs sm:text-sm mt-1">आप ऊपर <b>'दिन 1 से 5'</b> चुन सकते हैं या <b>'✨ नए 10 वाक्य'</b> बटन से रोज़ नए वाक्य बना सकते हैं। पहले वाक्य को सुनें, फिर <b>'माइक दबाकर बोलें'</b>—मैं आपका ऑडियो सुनकर तुरंत सुधार बताऊँगा।</p>
+           </div>`
+        : "";
+
+      const html = `
+        ${introBanner}
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-bold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-full">वाक्य ${s.id} / ${state.sentences.length}</span>
+          <span class="text-xs text-slate-500 font-medium">${escapeHtml(s.focusLabel)}</span>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+          <p class="text-base sm:text-lg font-semibold text-slate-900 leading-relaxed">${formatSentenceWithFocus(s)}</p>
+          <p class="text-xs sm:text-sm text-slate-600">अर्थ: ${escapeHtml(s.hindiMeaning)}</p>
+        </div>
+        ${focusChips ? `<div><p class="text-xs font-semibold text-slate-500 mb-1.5">ध्यान देने वाले शब्द (सुनने के लिए क्लिक करें):</p><div class="flex flex-wrap gap-1.5">${focusChips}</div></div>` : ""}
+        <div class="flex flex-wrap items-center gap-2 pt-1">
+          <button type="button" data-speak-sentence="${index}" data-rate="0.9" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">
+            <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+            <span>पूरा वाक्य सुनें</span>
+          </button>
+          <button type="button" data-speak-sentence="${index}" data-rate="0.65" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+            <i data-lucide="turtle" class="w-3.5 h-3.5"></i>
+            <span>धीरे सुनें</span>
+          </button>
+        </div>
+      `;
+      appendBotMessage(html);
+    }
+
+    function sendFeedbackMessage(sentenceObj, evalRes) {
+      const { accuracy, wpm, fluencyLabel, wordResults, missedWords, aiNote, isAiAudioChecked } = evalRes;
+
+      state.results[sentenceObj.id] = {
+        accuracy, wpm, fluencyLabel,
+        missedCount: missedWords.length,
+        focusMissed: evalRes.focusMissed.map(w => w.norm),
+        spokenText: evalRes.spokenText
+      };
+
+      missedWords.forEach(w => {
+        if (w.tip) {
+          if (!state.weakWords[w.norm]) {
+            state.weakWords[w.norm] = {
+              word: w.norm,
+              hindi: w.tip.hindi,
+              rule: w.tip.rule,
+              type: w.tip.type || "basic",
+              sentenceId: sentenceObj.id,
+              count: 1
+            };
+          } else {
+            state.weakWords[w.norm].count++;
+          }
+        }
+      });
+
+      renderStepper();
+      updateHeaderScore();
+      saveProgress();
+
+      const wordPills = wordResults.map(w => {
+        if (w.correct) {
+          return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs sm:text-sm font-medium">${escapeHtml(w.raw)}</span>`;
+        }
+        return `<button type="button" data-speak-word="${escapeHtml(w.norm)}" title="सही उच्चारण सुनने के लिए क्लिक करें" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-50 hover:bg-rose-100 border border-rose-300 text-rose-800 text-xs sm:text-sm font-bold transition">
+          <span>${escapeHtml(w.raw)}</span>
+          <i data-lucide="volume-2" class="w-3 h-3 text-rose-600"></i>
+        </button>`;
+      }).join(" ");
+
+      let badgeClass = "bg-emerald-100 text-emerald-800";
+      let headline = aiNote || "बहुत बढ़िया! आपका उच्चारण बिल्कुल साफ़ है।";
+      if (!aiNote) {
+        if (accuracy < 60) {
+          badgeClass = "bg-rose-100 text-rose-800";
+          headline = "कोई बात नहीं! आइए गलत शब्दों को एक-एक करके ठीक करते हैं।";
+        } else if (accuracy < 90) {
+          badgeClass = "bg-amber-100 text-amber-800";
+          headline = "अच्छा प्रयास! बस कुछ शब्दों का उच्चारण थोड़ा और सुधारना है।";
+        }
+      } else {
+        if (accuracy < 60) badgeClass = "bg-rose-100 text-rose-800";
+        else if (accuracy < 90) badgeClass = "bg-amber-100 text-amber-800";
+      }
+
+      let correctionsHtml = "";
+      if (missedWords.length > 0) {
+        const items = missedWords.map(w => {
+          const heardText = w.heard
+            ? `<span class="text-rose-600 line-through">${escapeHtml(w.heard)}</span> → `
+            : `<span class="text-slate-400 text-xs">(छूट गया / अस्पष्ट)</span> → `;
+          const hindiPart = w.tip
+            ? `<span class="font-bold text-indigo-700">${escapeHtml(w.tip.hindi)}</span>`
+            : `<span class="font-semibold text-indigo-700">सही शब्द सुनें</span>`;
+          const rulePart = w.tip
+            ? `<p class="text-xs text-slate-600 mt-0.5">${escapeHtml(w.tip.rule)}</p>`
+            : `<p class="text-xs text-slate-600 mt-0.5">इस शब्द को धीरे और साफ़ बोलने का अभ्यास करें।</p>`;
+
+          return `
+            <div class="flex items-start justify-between gap-2 p-2.5 rounded-lg bg-amber-50/70 border border-amber-200/80">
+              <div class="min-w-0">
+                <div class="text-xs sm:text-sm flex flex-wrap items-center gap-1">
+                  ${heardText}
+                  <span class="font-bold text-slate-900">${escapeHtml(w.norm)}</span>
+                  <span class="text-slate-400">•</span>
+                  ${hindiPart}
+                </div>
+                ${rulePart}
+              </div>
+              <button type="button" data-speak-word="${escapeHtml(w.norm)}" class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-amber-300 hover:bg-amber-100 text-amber-900 text-xs font-semibold transition">
+                <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+                <span>सुनें</span>
+              </button>
+            </div>
+          `;
+        }).join("");
+
+        correctionsHtml = `
+          <div class="space-y-1.5 pt-1">
+            <p class="text-xs font-bold text-slate-700 flex items-center gap-1">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-600"></i>
+              उच्चारण सुधार (सही तरीका):
+            </p>
+            <div class="space-y-1.5">${items}</div>
+          </div>
+        `;
+      } else {
+        correctionsHtml = `
+          <div class="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs sm:text-sm text-emerald-800 font-medium">
+            शाबाश! इस वाक्य के सभी शब्द और मुख्य उच्चारण बिल्कुल सही रहे।
+          </div>
+        `;
+      }
+
+      const aiTag = isAiAudioChecked
+        ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-700">✨ AI ऑडियो जाँच</span>`
+        : "";
+
+      const isLast = sentenceObj.id === state.sentences.length;
+      const nextBtnHtml = isLast
+        ? `<button type="button" data-action="open-report" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">
+             <i data-lucide="award" class="w-3.5 h-3.5"></i>
+             <span>फाइनल लेवल रिपोर्ट देखें</span>
+           </button>`
+        : `<button type="button" data-action="next-sentence" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">
+             <span>अगला वाक्य (${sentenceObj.id + 1}/${state.sentences.length})</span>
+             <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+           </button>`;
+
+      const html = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="font-bold text-slate-900">${escapeHtml(headline)}</p>
+          <div class="flex items-center gap-1.5">
+            ${aiTag}
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${badgeClass}">सटीकता: ${accuracy}%</span>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-1.5 pt-0.5">${wordPills}</div>
+        <div class="flex flex-wrap items-center gap-3 text-xs text-slate-500 bg-slate-50 px-3 py-1.5 rounded-lg">
+          <span>रफ़्तार (Fluency): <b class="text-slate-700">${escapeHtml(fluencyLabel)}</b></span>
+          <span>•</span>
+          <span>सही शब्द: <b class="text-slate-700">${wordResults.length - missedWords.length}/${wordResults.length}</b></span>
+        </div>
+        ${correctionsHtml}
+        <div class="flex flex-wrap items-center gap-2 pt-1.5 border-t border-slate-100">
+          <button type="button" data-action="retry-mic" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition">
+            <i data-lucide="mic" class="w-3.5 h-3.5"></i>
+            <span>दोबारा बोलें</span>
+          </button>
+          ${nextBtnHtml}
+        </div>
+      `;
+
+      appendBotMessage(html);
+
+      if (missedWords.length > 0 && missedWords.length <= 3) {
+        const firstFix = missedWords[0].norm;
+        setTimeout(() => speakEnglish(firstFix, 0.72), 450);
+      }
+    }
+
+    // =========================================================================
+    // 8. SPEECH RECOGNITION & REAL AUDIO RECORDING
+    // =========================================================================
+    const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    async function startRecording() {
+      if (state.isRecording) return;
+
+      const canRecordAudio = Boolean(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+      if (!SpeechRecognitionAPI && !(canRecordAudio && state.geminiApiKey)) {
+        showToast("इस ब्राउज़र में माइक उपलब्ध नहीं है — नीचे 'डेमो / टाइप' का उपयोग करें।");
+        els.manualTestDrawer.classList.remove("hidden");
+        els.manualInput.focus();
+        return;
+      }
+
+      if ("speechSynthesis" in window) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+      }
+
+      state.isRecording = true;
+      state.latestTranscript = "";
+      state.recordStartTime = Date.now();
+      state.audioChunks = [];
+      updateRecordingUI(true);
+
+      // Record actual audio via MediaRecorder (for playback + Gemini Audio AI)
+      if (canRecordAudio) {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          const mr = new MediaRecorder(stream);
+          state.mediaRecorder = mr;
+          mr.ondataavailable = e => {
+            if (e.data && e.data.size > 0) state.audioChunks.push(e.data);
+          };
+          mr.onstop = () => {
+            stream.getTracks().forEach(t => t.stop());
+          };
+          mr.start();
+        } catch (err) {
+          state.mediaRecorder = null;
+          if (!SpeechRecognitionAPI) {
+            showToast("माइक की अनुमति नहीं मिली। Google Sites गाइड देखें या 'डेमो / टाइप' चलाएँ।");
+            els.iframeMicBanner.classList.remove("hidden");
+            els.manualTestDrawer.classList.remove("hidden");
+            stopRecording(false);
+            return;
+          }
+        }
+      }
+
+      if (SpeechRecognitionAPI) {
+        try {
+          const recognition = new SpeechRecognitionAPI();
+          state.recognition = recognition;
+          recognition.lang = "en-IN";
+          recognition.interimResults = true;
+          recognition.continuous = true;
+          recognition.maxAlternatives = 1;
+
+          recognition.onresult = event => {
+            let finalStr = "";
+            let interimStr = "";
+            for (let i = 0; i < event.results.length; i++) {
+              const res = event.results[i];
+              if (res.isFinal) finalStr += res[0].transcript + " ";
+              else interimStr += res[0].transcript;
+            }
+            state.latestTranscript = (finalStr + interimStr).trim();
+            els.liveTranscriptText.textContent = state.latestTranscript || "बोलना शुरू करें...";
+          };
+
+          recognition.onerror = event => {
+            if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+              showToast("माइक ब्लॉक है। Google Sites गाइड देखें या 'डेमो / टाइप' चलाएँ।");
+              els.iframeMicBanner.classList.remove("hidden");
+              els.manualTestDrawer.classList.remove("hidden");
+              stopRecording(false);
+            }
+          };
+
+          recognition.onend = () => {
+            if (state.isRecording && !state.geminiApiKey) {
+              stopRecording(true);
+            }
+          };
+
+          recognition.start();
+        } catch (err) {
+          if (!state.mediaRecorder) {
+            showToast("माइक शुरू नहीं हो सका। 'डेमो / टाइप' से टेस्ट करें।");
+            els.manualTestDrawer.classList.remove("hidden");
+            stopRecording(false);
+          }
+        }
+      }
+    }
+
+    function stopRecording(shouldEvaluate = true) {
+      if (!state.isRecording) return;
+      state.isRecording = false;
+      updateRecordingUI(false);
+
+      if (state.recognition) {
+        try {
+          state.recognition.onend = null;
+          state.recognition.stop();
+        } catch (e) {}
+        state.recognition = null;
+      }
+
+      if (state.mediaRecorder && state.mediaRecorder.state !== "inactive") {
+        const mr = state.mediaRecorder;
+        state.mediaRecorder = null;
+        mr.onstop = () => {
+          let audioBlob = null;
+          let audioUrl = null;
+          if (state.audioChunks.length > 0) {
+            try {
+              audioBlob = new Blob(state.audioChunks, { type: "audio/webm" });
+              audioUrl = URL.createObjectURL(audioBlob);
+            } catch (e) {}
+          }
+          if (shouldEvaluate) processSpokenResult(audioUrl, audioBlob);
+        };
+        try { mr.stop(); } catch (e) {
+          if (shouldEvaluate) processSpokenResult(null, null);
+        }
+      } else {
+        if (shouldEvaluate) processSpokenResult(null, null);
+      }
+    }
+
+    async function processSpokenResult(audioUrl, audioBlob) {
+      const spoken = state.latestTranscript.trim();
+      const durationSec = (Date.now() - state.recordStartTime) / 1000;
+      const sentenceObj = state.sentences[state.currentIndex];
+
+      // If Gemini API key is active and we captured real audio, let Gemini listen directly!
+      if (state.geminiApiKey && audioBlob && audioBlob.size > 1000) {
+        appendUserMessage(spoken || "🎤 ऑडियो रिकॉर्डिंग भेजी गई...", audioUrl);
+        showToast("Gemini AI आपका ऑडियो सुनकर उच्चारण जाँच रहा है...");
+        try {
+          const aiRes = await evaluateAudioWithGemini(sentenceObj, audioBlob, spoken, durationSec);
+          sendFeedbackMessage(sentenceObj, aiRes);
+          return;
+        } catch (err) {
+          showToast("AI ऑडियो जाँच में त्रुटि आई — ब्राउज़र जाँच से परिणाम दिखाया जा रहा है।");
+        }
+      }
+
+      if (!spoken) {
+        showToast("कोई आवाज़ सुनाई नहीं दी। कृपया थोड़ा तेज़ और साफ़ बोलें।");
+        return;
+      }
+      appendUserMessage(spoken, audioUrl);
+      const evalRes = evaluateSpeechLocal(sentenceObj, spoken, durationSec);
+      sendFeedbackMessage(sentenceObj, evalRes);
+    }
+
+    function updateRecordingUI(recording) {
+      if (recording) {
+        els.liveTranscriptBox.classList.remove("hidden");
+        els.liveTranscriptBox.classList.add("flex");
+        els.recordingStatusTitle.textContent = state.geminiApiKey
+          ? "AI ऑडियो रिकॉर्ड हो रहा है... पूरा वाक्य बोलकर 'रोकें और जाँचें' दबाएँ"
+          : "सुन रहा हूँ... साफ़ और आराम से बोलें";
+        els.liveTranscriptText.textContent = "बोलना शुरू करें...";
+        els.btnMic.classList.remove("bg-indigo-600", "hover:bg-indigo-700");
+        els.btnMic.classList.add("bg-red-600", "hover:bg-red-700", "mic-recording");
+        els.btnMicLabel.textContent = "बोलना पूरा हो गया (जाँचें)";
+      } else {
+        els.liveTranscriptBox.classList.add("hidden");
+        els.liveTranscriptBox.classList.remove("flex");
+        els.btnMic.classList.add("bg-indigo-600", "hover:bg-indigo-700");
+        els.btnMic.classList.remove("bg-red-600", "hover:bg-red-700", "mic-recording");
+        els.btnMicLabel.textContent = "माइक दबाकर बोलें";
+      }
+    }
+
+    // =========================================================================
+    // 9. UI SYNC, STEPPER, LEVEL REPORT & PERSISTENCE
+    // =========================================================================
+    function renderStepper() {
+      els.sentenceStepper.innerHTML = state.sentences.map((s, idx) => {
+        const res = state.results[s.id];
+        const isCurrent = idx === state.currentIndex;
+        let cls = "bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200";
+        if (isCurrent) {
+          cls = "bg-indigo-600 text-white border-indigo-600 shadow-sm";
+        } else if (res) {
+          cls = res.accuracy >= 80
+            ? "bg-emerald-50 text-emerald-700 border-emerald-300"
+            : "bg-amber-50 text-amber-800 border-amber-300";
+        }
+        return `<button type="button" data-jump="${idx}" class="w-8 h-8 rounded-lg border text-xs font-bold shrink-0 transition flex items-center justify-center ${cls}">${s.id}</button>`;
+      }).join("");
+    }
+
+    function updateDock() {
+      const s = state.sentences[state.currentIndex];
+      els.dockSentenceLabel.textContent = `वाक्य ${s.id} / ${state.sentences.length}`;
+      els.dockFocusTag.textContent = `फोकस: ${s.focusLabel}`;
+      els.dockSentenceText.innerHTML = formatSentenceWithFocus(s);
+      els.btnPrevSentence.disabled = state.currentIndex === 0;
+      els.btnNextSentence.querySelector("span").textContent =
+        state.currentIndex === state.sentences.length - 1 ? "रिपोर्ट" : "अगला";
+    }
+
+    function updateHeaderScore() {
+      const doneCount = Object.keys(state.results).length;
+      els.headerScoreBadge.textContent = `${doneCount}/${state.sentences.length}`;
+    }
+
+    function selectSentence(index, announceInChat = true) {
+      if (state.isRecording) stopRecording(false);
+      state.currentIndex = Math.max(0, Math.min(state.sentences.length - 1, index));
+      renderStepper();
+      updateDock();
+      if (announceInChat) sendSentencePromptMessage(state.currentIndex, false);
+    }
+
+    function switchDayPack(packKey) {
+      if (state.isRecording) stopRecording(false);
+      if (packKey === "custom") {
+        const saved = loadCustomSet();
+        if (saved && saved.length > 0) {
+          state.packKey = "custom";
+          state.sentences = saved;
+        } else {
+          generateNewDailyTenSentences();
+          return;
+        }
+      } else if (DAILY_PACKS[packKey]) {
+        state.packKey = packKey;
+        state.sentences = DAILY_PACKS[packKey].sentences;
+      }
+      state.currentIndex = 0;
+      state.results = {};
+      els.dayPackSelect.value = state.packKey;
+      renderStepper();
+      updateDock();
+      updateHeaderScore();
+      const title = packKey === "custom" ? "आज का नया 10 वाक्यों का सेट" : DAILY_PACKS[packKey].title;
+      appendBotMessage(`<p class="font-bold text-indigo-700">📘 ${escapeHtml(title)} शुरू किया गया है।</p>`);
+      sendSentencePromptMessage(0, false);
+      saveProgress();
+    }
+
+    function computeAssessmentSummary() {
+      const attemptedIds = Object.keys(state.results).map(Number);
+      const count = attemptedIds.length;
+      if (count === 0) return { count: 0 };
+      const avgAcc = Math.round(
+        attemptedIds.reduce((sum, id) => sum + state.results[id].accuracy, 0) / count
+      );
+      let silentIssues = 0;
+      Object.values(state.weakWords).forEach(w => {
+        if (w.type === "silent") silentIssues++;
+      });
+      const isBeginner = avgAcc < 75 || silentIssues >= 2;
+      const levelTitle = isBeginner ? "शुरुआती स्तर (Beginner)" : "मध्यम स्तर (Elementary)";
+      const recommendation = isBeginner
+        ? "विद्यार्थी अभी कई शब्दों या साइलेंट अक्षरों (walk, listen, honest, know, hour) में अटक रहे हैं। इन्हें Phonics (अक्षरों की ध्वनि) और रोज़मर्रा के छोटे वाक्यों से सिखाना शुरू करें।"
+        : "विद्यार्थी बिना ज़्यादा अटके वाक्य पढ़ पा रहे हैं! अब सीधे Spoken English, S/SH और V/W उच्चारण अभ्यास तथा सामान्य दैनिक बातचीत पर काम शुरू किया जा सकता है।";
+      return { count, avgAcc, isBeginner, levelTitle, recommendation };
+    }
+
+    function openReportModal() {
+      const summary = computeAssessmentSummary();
+      if (summary.count === 0) {
+        els.reportBody.innerHTML = `
+          <div class="text-center py-8 space-y-3">
+            <div class="w-14 h-14 mx-auto rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center">
+              <i data-lucide="mic" class="w-7 h-7"></i>
+            </div>
+            <h3 class="text-base font-bold text-slate-800">अभी कोई वाक्य नहीं बोला गया है</h3>
+            <p class="text-sm text-slate-500 max-w-md mx-auto">कृपया कम से कम 1 वाक्य माइक दबाकर बोलें (या डेमो टेस्ट चलाएँ), उसके बाद यहाँ आपका पूरा उच्चारण विश्लेषण और लेवल दिखाई देगा।</p>
+          </div>
+        `;
+      } else {
+        const weakList = Object.values(state.weakWords);
+        const weakHtml = weakList.length > 0
+          ? weakList.map(w => `
+              <div class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-rose-50/70 border border-rose-200">
+                <div>
+                  <span class="font-bold text-slate-900">${escapeHtml(w.word)}</span>
+                  <span class="text-indigo-700 font-semibold text-xs ml-1">(${escapeHtml(w.hindi)})</span>
+                  <p class="text-xs text-slate-600 mt-0.5">${escapeHtml(w.rule)}</p>
+                </div>
+                <button type="button" data-speak-word="${escapeHtml(w.word)}" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-white border border-rose-200 hover:bg-rose-100 text-rose-700 text-xs font-semibold inline-flex items-center gap-1">
+                  <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+                  <span>सुनें</span>
+                </button>
+              </div>
+            `).join("")
+          : `<p class="text-sm text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg p-3">कोई भी मुख्य शब्द गलत नहीं हुआ — बहुत बढ़िया!</p>`;
+
+        const badgeBg = summary.isBeginner ? "bg-amber-50 border-amber-200 text-amber-900" : "bg-emerald-50 border-emerald-200 text-emerald-900";
+        els.reportBody.innerHTML = `
+          <div class="p-4 rounded-xl border ${badgeBg} space-y-1.5">
+            <p class="text-xs font-bold uppercase tracking-wide opacity-80">पहचाना गया स्तर (Detected Level)</p>
+            <h3 class="text-xl font-extrabold">${summary.levelTitle}</h3>
+            <p class="text-sm leading-relaxed">${summary.recommendation}</p>
+          </div>
+          <div class="grid grid-cols-3 gap-2.5">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-center">
+              <p class="text-xs text-slate-500">पूर्ण वाक्य</p>
+              <p class="text-lg font-extrabold text-slate-900">${summary.count} / ${state.sentences.length}</p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-center">
+              <p class="text-xs text-slate-500">औसत सटीकता</p>
+              <p class="text-lg font-extrabold text-indigo-700">${summary.avgAcc}%</p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-center">
+              <p class="text-xs text-slate-500">सुधार योग्य शब्द</p>
+              <p class="text-lg font-extrabold text-rose-600">${weakList.length}</p>
+            </div>
+          </div>
+          <div class="space-y-2">
+            <h4 class="text-sm font-bold text-slate-800">जिन शब्दों का अभ्यास करना है:</h4>
+            <div class="space-y-2">${weakHtml}</div>
+          </div>
+        `;
+      }
+      els.reportModal.classList.remove("hidden");
+      els.reportModal.classList.add("flex");
+      if (window.lucide) lucide.createIcons({ nodes: [els.reportModal] });
+    }
+
+    function closeReportModal() {
+      els.reportModal.classList.add("hidden");
+      els.reportModal.classList.remove("flex");
+    }
+
+    function openSettingsModal(defaultTab = "ai") {
+      els.inputGeminiKey.value = state.geminiApiKey;
+      els.inputCustomTopic.value = state.customTopic;
+      switchSettingsTab(defaultTab);
+      els.settingsModal.classList.remove("hidden");
+      els.settingsModal.classList.add("flex");
+      if (window.lucide) lucide.createIcons({ nodes: [els.settingsModal] });
+    }
+
+    function closeSettingsModal() {
+      els.settingsModal.classList.add("hidden");
+      els.settingsModal.classList.remove("flex");
+    }
+
+    function switchSettingsTab(tab) {
+      if (tab === "sites") {
+        els.tabBtnSites.className = "px-3 py-2 text-xs sm:text-sm font-bold border-b-2 border-indigo-600 text-indigo-700";
+        els.tabBtnAi.className = "px-3 py-2 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800";
+        els.tabPanelSites.classList.remove("hidden");
+        els.tabPanelAi.classList.add("hidden");
+      } else {
+        els.tabBtnAi.className = "px-3 py-2 text-xs sm:text-sm font-bold border-b-2 border-indigo-600 text-indigo-700";
+        els.tabBtnSites.className = "px-3 py-2 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800";
+        els.tabPanelAi.classList.remove("hidden");
+        els.tabPanelSites.classList.add("hidden");
+      }
+    }
+
+    function copyReportText() {
+      const summary = computeAssessmentSummary();
+      if (summary.count === 0) {
+        showToast("कॉपी करने के लिए पहले कम से कम 1 वाक्य बोलें।");
+        return;
+      }
+      const weakNames = Object.keys(state.weakWords).join(", ") || "कोई नहीं";
+      const text = `इंग्लिश उच्चारण रिपोर्ट\nस्तर: ${summary.levelTitle}\nपूर्ण वाक्य: ${summary.count}/${state.sentences.length}\nऔसत सटीकता: ${summary.avgAcc}%\nअभ्यास के लिए शब्द: ${weakNames}\nसुझाव: ${summary.recommendation}`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast("रिपोर्ट कॉपी हो गई!")).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); showToast("रिपोर्ट कॉपी हो गई!"); } catch (e) { showToast("कॉपी नहीं हो सका।"); }
+      document.body.removeChild(ta);
+    }
+
+    function saveCustomSet(arr) {
+      try { localStorage.setItem("hi_eng_custom_set_v2", JSON.stringify(arr)); } catch (e) {}
+    }
+
+    function loadCustomSet() {
+      try {
+        const raw = localStorage.getItem("hi_eng_custom_set_v2");
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) { return null; }
+    }
+
+    function saveProgress() {
+      try {
+        localStorage.setItem("hi_eng_pron_progress_v2", JSON.stringify({
+          packKey: state.packKey,
+          currentIndex: state.currentIndex,
+          results: state.results,
+          weakWords: state.weakWords,
+          geminiApiKey: state.geminiApiKey,
+          customTopic: state.customTopic
+        }));
+      } catch (e) {}
+    }
+
+    function loadProgress() {
+      try {
+        const raw = localStorage.getItem("hi_eng_pron_progress_v2");
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed) {
+          state.geminiApiKey = parsed.geminiApiKey || "";
+          state.customTopic = parsed.customTopic || "";
+          if (parsed.packKey === "custom") {
+            const customSet = loadCustomSet();
+            if (customSet && customSet.length) {
+              state.packKey = "custom";
+              state.sentences = customSet;
+            }
+          } else if (parsed.packKey && DAILY_PACKS[parsed.packKey]) {
+            state.packKey = parsed.packKey;
+            state.sentences = DAILY_PACKS[parsed.packKey].sentences;
+          }
+          state.currentIndex = Math.max(0, Math.min(state.sentences.length - 1, parsed.currentIndex || 0));
+          state.results = parsed.results || {};
+          state.weakWords = parsed.weakWords || {};
+        }
+      } catch (e) {}
+    }
+
+    function resetSession() {
+      if (state.isRecording) stopRecording(false);
+      state.currentIndex = 0;
+      state.results = {};
+      state.weakWords = {};
+      saveProgress();
+      els.chatMessages.innerHTML = "";
+      renderStepper();
+      updateDock();
+      updateHeaderScore();
+      sendSentencePromptMessage(0, true);
+      showToast("अभ्यास नए सिरे से शुरू हो गया है।");
+    }
+
+    // =========================================================================
+    // 10. EVENT LISTENERS
+    // =========================================================================
+    els.btnMic.addEventListener("click", () => {
+      if (state.isRecording) stopRecording(true);
+      else startRecording();
+    });
+
+    els.btnStopRecording.addEventListener("click", () => stopRecording(true));
+    els.btnListenSentence.addEventListener("click", () => speakEnglish(state.sentences[state.currentIndex].text, state.speechRate));
+    els.btnListenSlow.addEventListener("click", () => speakEnglish(state.sentences[state.currentIndex].text, 0.65));
+
+    els.btnSpeedToggle.addEventListener("click", () => {
+      if (state.speechRate === 0.9) {
+        state.speechRate = 0.7;
+        els.btnSpeedToggle.textContent = "धीमा (0.7x)";
+      } else {
+        state.speechRate = 0.9;
+        els.btnSpeedToggle.textContent = "सामान्य (0.9x)";
+      }
+    });
+
+    els.dayPackSelect.addEventListener("change", e => switchDayPack(e.target.value));
+    els.btnNewDailySet.addEventListener("click", generateNewDailyTenSentences);
+
+    els.btnPrevSentence.addEventListener("click", () => {
+      if (state.currentIndex > 0) selectSentence(state.currentIndex - 1, true);
+    });
+
+    els.btnNextSentence.addEventListener("click", () => {
+      if (state.currentIndex < state.sentences.length - 1) selectSentence(state.currentIndex + 1, true);
+      else openReportModal();
+    });
+
+    els.sentenceStepper.addEventListener("click", e => {
+      const btn = e.target.closest("[data-jump]");
+      if (!btn) return;
+      selectSentence(Number(btn.getAttribute("data-jump")), true);
+    });
+
+    document.addEventListener("click", e => {
+      const wordBtn = e.target.closest("[data-speak-word]");
+      if (wordBtn) { speakEnglish(wordBtn.getAttribute("data-speak-word"), 0.72); return; }
+
+      const sentBtn = e.target.closest("[data-speak-sentence]");
+      if (sentBtn) {
+        const idx = Number(sentBtn.getAttribute("data-speak-sentence"));
+        const rate = Number(sentBtn.getAttribute("data-rate")) || state.speechRate;
+        if (state.sentences[idx]) speakEnglish(state.sentences[idx].text, rate);
+        return;
+      }
+
+      const actionBtn = e.target.closest("[data-action]");
+      if (actionBtn) {
+        const action = actionBtn.getAttribute("data-action");
+        if (action === "retry-mic") startRecording();
+        else if (action === "next-sentence") selectSentence(state.currentIndex + 1, true);
+        else if (action === "open-report") openReportModal();
+      }
+    });
+
+    els.btnToggleManual.addEventListener("click", () => {
+      els.manualTestDrawer.classList.toggle("hidden");
+      if (!els.manualTestDrawer.classList.contains("hidden")) els.manualInput.focus();
+    });
+    els.btnCloseManual.addEventListener("click", () => els.manualTestDrawer.classList.add("hidden"));
+
+    els.btnDemoMistake.addEventListener("click", () => {
+      const s = state.sentences[state.currentIndex];
+      appendUserMessage(s.demoMistake, null);
+      sendFeedbackMessage(s, evaluateSpeechLocal(s, s.demoMistake, 6.5));
+    });
+
+    els.btnDemoCorrect.addEventListener("click", () => {
+      const s = state.sentences[state.currentIndex];
+      appendUserMessage(s.text, null);
+      sendFeedbackMessage(s, evaluateSpeechLocal(s, s.text, 5.2));
+    });
+
+    els.manualForm.addEventListener("submit", e => {
+      e.preventDefault();
+      const val = els.manualInput.value.trim();
+      if (!val) return;
+      const s = state.sentences[state.currentIndex];
+      els.manualInput.value = "";
+      appendUserMessage(val, null);
+      sendFeedbackMessage(s, evaluateSpeechLocal(s, val, 5.5));
+    });
+
+    els.btnReport.addEventListener("click", openReportModal);
+    els.btnCloseReport.addEventListener("click", closeReportModal);
+    els.btnCloseReportBottom.addEventListener("click", closeReportModal);
+    els.btnCopyReport.addEventListener("click", copyReportText);
+    els.reportModal.addEventListener("click", e => { if (e.target === els.reportModal) closeReportModal(); });
+
+    els.btnSettings.addEventListener("click", () => openSettingsModal("ai"));
+    els.btnOpenGuideFromBanner.addEventListener("click", () => openSettingsModal("sites"));
+    els.btnCloseSettings.addEventListener("click", closeSettingsModal);
+    els.tabBtnAi.addEventListener("click", () => switchSettingsTab("ai"));
+    els.tabBtnSites.addEventListener("click", () => switchSettingsTab("sites"));
+    els.settingsModal.addEventListener("click", e => { if (e.target === els.settingsModal) closeSettingsModal(); });
+
+    els.btnSaveSettings.addEventListener("click", () => {
+      state.geminiApiKey = els.inputGeminiKey.value.trim();
+      state.customTopic = els.inputCustomTopic.value.trim();
+      saveProgress();
+      updateAiModeUI();
+      closeSettingsModal();
+      showToast(state.geminiApiKey ? "✨ Gemini AI ऑडियो मोड और नए वाक्य चालू हो गए!" : "सेटिंग्स सहेजी गईं।");
+    });
+
+    els.btnClearKey.addEventListener("click", () => {
+      state.geminiApiKey = "";
+      els.inputGeminiKey.value = "";
+      saveProgress();
+      updateAiModeUI();
+      showToast("API Key हटा दी गई (ब्राउज़र वॉइस मोड चालू)।");
+    });
+
+    els.btnReset.addEventListener("click", resetSession);
+
+    // =========================================================================
+    // 11. INITIALIZE
+    // =========================================================================
+    function init() {
+      loadProgress();
+      els.dayPackSelect.value = state.packKey;
+      updateAiModeUI();
+      renderStepper();
+      updateDock();
+      updateHeaderScore();
+      sendSentencePromptMessage(state.currentIndex, true);
+      if (window.lucide) lucide.createIcons();
+      if ("speechSynthesis" in window) {
+        try { window.speechSynthesis.getVoices(); } catch (e) {}
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
