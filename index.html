@@ -75,6 +75,10 @@
     </div>
 
     <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <button id="btnStudentNameChip" type="button" title="विद्यार्थी का नाम बदलें" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-xs font-bold transition max-w-[125px] sm:max-w-[160px]">
+        <i data-lucide="user" class="w-3.5 h-3.5 text-amber-600 shrink-0"></i>
+        <span id="studentNameChipLabel" class="truncate">नाम लिखें</span>
+      </button>
       <button id="btnNewDailySet" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs sm:text-sm font-semibold transition">
         <i data-lucide="sparkles" class="w-4 h-4 text-emerald-600"></i>
         <span class="hidden sm:inline">नए 10 वाक्य</span>
@@ -247,11 +251,17 @@
         </button>
       </div>
       <div id="reportBody" class="p-5 overflow-y-auto space-y-4"></div>
-      <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
-        <button id="btnCopyReport" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs sm:text-sm font-semibold transition">
-          <i data-lucide="copy" class="w-4 h-4"></i>
-          <span>रिपोर्ट कॉपी करें</span>
-        </button>
+      <div class="px-4 sm:px-5 py-3 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnDownloadReportImg" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-xs transition">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span>इमेज डाउनलोड करें (PNG)</span>
+          </button>
+          <button id="btnShareReportImg" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs sm:text-sm font-semibold transition">
+            <i data-lucide="share-2" class="w-4 h-4"></i>
+            <span>इमेज शेयर करें</span>
+          </button>
+        </div>
         <button id="btnCloseReportBottom" type="button" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold transition">
           अभ्यास जारी रखें
         </button>
@@ -292,7 +302,7 @@
         </div>
 
         <div class="space-y-1.5">
-          <label for="inputStudentName" class="block text-xs font-bold text-slate-700">विद्यार्थी का नाम (वैकल्पिक)</label>
+          <label for="inputStudentName" class="block text-xs font-bold text-slate-700">विद्यार्थी का नाम (रिपोर्ट व टीचर शीट के लिए)</label>
           <input id="inputStudentName" type="text" placeholder="जैसे: राहुल" class="w-full text-sm px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
 
@@ -320,6 +330,36 @@
     </div>
   </div>
 
+  <!-- Student Name Prompt Modal (Auto-shows on first visit if name is empty) -->
+  <div id="studentNameModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+    <form id="studentNameForm" class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden">
+      <div class="px-5 py-4 bg-gradient-to-r from-indigo-600 to-blue-600 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center">
+            <i data-lucide="user-round" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 class="text-base font-bold">विद्यार्थी का नाम</h2>
+            <p class="text-xs text-indigo-100">आपकी रिपोर्ट और प्रगति आपके नाम से सेव होगी</p>
+          </div>
+        </div>
+        <button id="btnCloseNameModal" type="button" class="hidden p-1.5 rounded-lg hover:bg-white/20 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div class="space-y-1.5">
+          <label for="welcomeStudentNameInput" class="block text-sm font-bold text-slate-800">कृपया अपना पूरा नाम लिखें:</label>
+          <input id="welcomeStudentNameInput" type="text" required autocomplete="name" placeholder="जैसे: राहुल शर्मा / अनन्या..." class="w-full text-base px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <p class="text-xs text-slate-500">एक बार नाम सेव करने के बाद रोज़ दोबारा नहीं डालना पड़ेगा। ज़रूरत पड़ने पर ऊपर अपने नाम पर क्लिक करके बदल भी सकते हैं।</p>
+        </div>
+        <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm transition">
+          नाम सेव करें और अभ्यास शुरू करें →
+        </button>
+      </div>
+    </form>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-2 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50"></div>
 
@@ -328,6 +368,9 @@
     // 1. OPTIONAL DEFAULT API KEY (Leave blank to set once via Settings UI)
     // =========================================================================
     const DEFAULT_GEMINI_API_KEY = "";
+    // टीचर के लिए: अपना Google Apps Script Web App URL नीचे कोट्स ("") के बीच पेस्ट करें
+    // ताकि हर विद्यार्थी के फ़ोन से अभ्यास अपने आप आपकी Google Sheet में सेव हो जाए:
+    const DEFAULT_TEACHER_SHEET_URL = "https://script.google.com/macros/s/AKfycby5qZ-xHhCowjnr1jZt3dfVsIKEfh6hku6aoRuCdBAivjzM-FrYIrBRXbOpc5wVMiywKw/exec";
 
     // =========================================================================
     // 2. MULTI-DAY CURRICULUM BANK (50 Curated Sentences across 5 Daily Packs)
@@ -982,7 +1025,10 @@
       recordings: {},
       recordingSeq: 0,
       reportFilter: { mode: "today", fromDate: "", toDate: "" },
+      currentReportDataUrl: "",
+      currentReportFilename: "english-practice-report.png",
       geminiApiKey: DEFAULT_GEMINI_API_KEY,
+      teacherSheetUrl: DEFAULT_TEACHER_SHEET_URL,
       studentName: "",
       customTopic: "",
       lastDailyDate: "",
@@ -1033,7 +1079,8 @@
       reportBody: document.getElementById("reportBody"),
       btnCloseReport: document.getElementById("btnCloseReport"),
       btnCloseReportBottom: document.getElementById("btnCloseReportBottom"),
-      btnCopyReport: document.getElementById("btnCopyReport"),
+      btnDownloadReportImg: document.getElementById("btnDownloadReportImg"),
+      btnShareReportImg: document.getElementById("btnShareReportImg"),
       settingsModal: document.getElementById("settingsModal"),
       btnCloseSettings: document.getElementById("btnCloseSettings"),
       keySavedStatusBox: document.getElementById("keySavedStatusBox"),
@@ -1044,6 +1091,12 @@
       btnClearKey: document.getElementById("btnClearKey"),
       btnTestApiKey: document.getElementById("btnTestApiKey"),
       apiTestResult: document.getElementById("apiTestResult"),
+      btnStudentNameChip: document.getElementById("btnStudentNameChip"),
+      studentNameChipLabel: document.getElementById("studentNameChipLabel"),
+      studentNameModal: document.getElementById("studentNameModal"),
+      studentNameForm: document.getElementById("studentNameForm"),
+      welcomeStudentNameInput: document.getElementById("welcomeStudentNameInput"),
+      btnCloseNameModal: document.getElementById("btnCloseNameModal"),
       toast: document.getElementById("toast")
     };
 
@@ -1664,32 +1717,167 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
       appendBotMessage(html);
     }
 
+    const PERMANENT_HISTORY_KEY = "hi_eng_daily_history_permanent_v4";
+
+    function mergeHistoryMaps(baseMap, incomingMap) {
+      const merged = {};
+      [baseMap, incomingMap].forEach(src => {
+        if (!src || typeof src !== "object") return;
+        Object.entries(src).forEach(([dateKey, entry]) => {
+          if (!entry || typeof entry !== "object") return;
+          if (!merged[dateKey]) {
+            merged[dateKey] = {
+              date: dateKey,
+              results: {},
+              weakWords: {},
+              goodWords: []
+            };
+          }
+          if (entry.results && typeof entry.results === "object") {
+            Object.entries(entry.results).forEach(([sid, res]) => {
+              merged[dateKey].results[sid] = res;
+            });
+          }
+          if (entry.weakWords && typeof entry.weakWords === "object") {
+            Object.entries(entry.weakWords).forEach(([wk, wObj]) => {
+              merged[dateKey].weakWords[wk] = wObj;
+            });
+          }
+          if (Array.isArray(entry.goodWords)) {
+            const set = new Set([...(merged[dateKey].goodWords || []), ...entry.goodWords]);
+            merged[dateKey].goodWords = Array.from(set).slice(0, 12);
+          }
+        });
+      });
+      return merged;
+    }
+
+    function savePermanentHistory() {
+      try {
+        const existingRaw = localStorage.getItem(PERMANENT_HISTORY_KEY);
+        const existing = existingRaw ? JSON.parse(existingRaw) : {};
+        const merged = mergeHistoryMaps(existing, state.historyByDate);
+        state.historyByDate = merged;
+        localStorage.setItem(PERMANENT_HISTORY_KEY, JSON.stringify(merged));
+      } catch (e) {}
+    }
+
+    function archiveUnsavedResultsToDate(dateKey) {
+      if (!dateKey || !state.results || Object.keys(state.results).length === 0) return;
+      if (!state.historyByDate[dateKey]) {
+        state.historyByDate[dateKey] = { date: dateKey, results: {}, weakWords: {}, goodWords: [] };
+      }
+      const dayEntry = state.historyByDate[dateKey];
+      if (!dayEntry.results) dayEntry.results = {};
+      if (!dayEntry.weakWords) dayEntry.weakWords = {};
+      Object.entries(state.results).forEach(([id, r]) => {
+        if (!dayEntry.results[id]) {
+          dayEntry.results[id] = {
+            accuracy: r.accuracy || 0,
+            missedCount: r.missedCount || 0
+          };
+        }
+      });
+      Object.entries(state.weakWords || {}).forEach(([k, w]) => {
+        if (!dayEntry.weakWords[k]) {
+          dayEntry.weakWords[k] = { ...w };
+        }
+      });
+      savePermanentHistory();
+      syncDayToTeacherSheet(today, sentenceObj, evalRes, true);
+    }
+
+    function getActiveSheetUrl() {
+      return DEFAULT_TEACHER_SHEET_URL.trim();
+    }
+
+    async function syncDayToTeacherSheet(dateKey, sentenceObj = null, evalRes = null, silent = true) {
+      const sheetUrl = getActiveSheetUrl();
+      if (!sheetUrl || !sheetUrl.startsWith("https://")) {
+        if (!silent) {
+          showToast("पहले सेटिंग्स में टीचर Google Sheet URL सेव करें।");
+          openSettingsModal();
+        }
+        return false;
+      }
+
+      const daySummary = computeFilteredReport(dateKey, dateKey);
+      if (daySummary.count === 0 && !evalRes) {
+        if (!silent) showToast("भेजने के लिए इस तारीख में कोई अभ्यास डेटा नहीं है।");
+        return false;
+      }
+
+      const payload = {
+        date: dateKey,
+        studentName: state.studentName || "Anonymous Student",
+        sentencesDone: daySummary.count,
+        avgAccuracy: daySummary.avgAcc || (evalRes ? evalRes.accuracy : 0),
+        starSentences: daySummary.perfectSentences || 0,
+        level: daySummary.levelTitle || "Beginner",
+        weakWords: (daySummary.weakList || []).slice(0, 10).map(w => w.hindi ? `${w.word} (${w.hindi})` : w.word).join(", ") || "None",
+        lastSentence: sentenceObj ? sentenceObj.text : "",
+        lastSentenceAccuracy: evalRes ? evalRes.accuracy : ""
+      };
+
+      try {
+        await fetch(sheetUrl, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        if (!silent) showToast("☁️ रिपोर्ट टीचर की Google Sheet में भेज दी गई!");
+        return true;
+      } catch (err) {
+        if (!silent) showToast("❌ शीट से कनेक्ट नहीं हो सका — कृपया इंटरनेट और URL जाँचें।");
+        return false;
+      }
+    }
+
     function recordDailyHistory(sentenceObj, evalRes) {
       const today = getTodayDateString();
       if (!state.historyByDate[today]) {
         state.historyByDate[today] = {
           date: today,
           results: {},
-          weakWords: {}
+          weakWords: {},
+          goodWords: []
         };
       }
       const dayEntry = state.historyByDate[today];
+      if (!dayEntry.results) dayEntry.results = {};
+      if (!dayEntry.weakWords) dayEntry.weakWords = {};
+      if (!Array.isArray(dayEntry.goodWords)) dayEntry.goodWords = [];
+
       dayEntry.results[sentenceObj.id] = {
         accuracy: evalRes.accuracy,
         text: sentenceObj.text,
-        missedCount: evalRes.missedWords.length
+        missedCount: evalRes.missedWords.length,
+        timestamp: Date.now()
       };
-      evalRes.missedWords.forEach(w => {
-        if (w.tip) {
-          dayEntry.weakWords[w.norm] = {
-            word: w.norm,
-            hindi: w.tip.hindi,
-            rule: w.tip.rule,
-            type: w.tip.type || "basic",
-            count: (dayEntry.weakWords[w.norm]?.count || 0) + 1
-          };
+
+      (evalRes.wordResults || []).forEach(w => {
+        if (w.correct && w.tip && !dayEntry.goodWords.includes(w.norm)) {
+          dayEntry.goodWords.push(w.norm);
         }
       });
+      dayEntry.goodWords = dayEntry.goodWords.slice(0, 12);
+
+      evalRes.missedWords.forEach(w => {
+        const key = w.norm || (w.raw || "").toLowerCase().replace(/[^a-z']/g, "");
+        if (!key) return;
+        const tipHindi = w.tip ? w.tip.hindi : "";
+        const tipRule = w.tip ? w.tip.rule : "इस शब्द को धीरे और साफ़ बोलने का अभ्यास करें।";
+        const tipType = w.tip ? (w.tip.type || "basic") : "basic";
+        dayEntry.weakWords[key] = {
+          word: key,
+          hindi: tipHindi,
+          rule: tipRule,
+          type: tipType,
+          count: (dayEntry.weakWords[key]?.count || 0) + 1
+        };
+      });
+      savePermanentHistory();
     }
 
     function sendFeedbackMessage(sentenceObj, evalRes, recordingId = null) {
@@ -2162,26 +2350,40 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
       saveProgress();
     }
 
-    function computeFilteredReport(fromDate, toDate) {
-      const today = getTodayDateString();
-      if (Object.keys(state.results).length > 0 && !state.historyByDate[today]) {
-        state.historyByDate[today] = { date: today, results: {}, weakWords: {} };
-        Object.entries(state.results).forEach(([id, r]) => {
-          state.historyByDate[today].results[id] = { accuracy: r.accuracy, missedCount: r.missedCount || 0 };
-        });
-        Object.entries(state.weakWords).forEach(([k, w]) => {
-          state.historyByDate[today].weakWords[k] = w;
-        });
-      }
-
-      const matchingDates = Object.keys(state.historyByDate)
-        .filter(d => (!fromDate || d >= fromDate) && (!toDate || d <= toDate))
+    function getSavedPracticeDates() {
+      return Object.keys(state.historyByDate || {})
+        .filter(d => {
+          const e = state.historyByDate[d];
+          return e && e.results && Object.keys(e.results).length > 0;
+        })
         .sort()
         .reverse();
+    }
+
+    function formatDisplayDate(dateStr) {
+      if (!dateStr) return "";
+      const parts = dateStr.split("-");
+      if (parts.length !== 3) return dateStr;
+      const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      const mIdx = parseInt(parts[1], 10) - 1;
+      const dayNum = parseInt(parts[2], 10);
+      return `${dayNum} ${months[mIdx] || parts[1]} ${parts[0]}`;
+    }
+
+    function computeFilteredReport(fromDate, toDate) {
+      const today = getTodayDateString();
+      if (Object.keys(state.results).length > 0) {
+        archiveUnsavedResultsToDate(state.lastDailyDate || today);
+      }
+
+      const matchingDates = getSavedPracticeDates()
+        .filter(d => (!fromDate || d >= fromDate) && (!toDate || d <= toDate));
 
       let totalSentences = 0;
       let accSum = 0;
+      let perfectSentences = 0;
       const mergedWeak = {};
+      const mergedGood = new Set();
       const dayRows = [];
 
       matchingDates.forEach(dateKey => {
@@ -2191,27 +2393,411 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
         const dayAvg = Math.round(resVals.reduce((sum, r) => sum + (r.accuracy || 0), 0) / resVals.length);
         totalSentences += resVals.length;
         accSum += resVals.reduce((sum, r) => sum + (r.accuracy || 0), 0);
+        perfectSentences += resVals.filter(r => (r.accuracy || 0) >= 90).length;
         dayRows.push({ date: dateKey, count: resVals.length, avgAcc: dayAvg });
         Object.entries(entry.weakWords || {}).forEach(([k, w]) => {
           if (!mergedWeak[k]) mergedWeak[k] = { ...w };
           else mergedWeak[k].count = (mergedWeak[k].count || 1) + (w.count || 1);
         });
+        (entry.goodWords || []).forEach(gw => mergedGood.add(gw));
       });
 
       if (totalSentences === 0) {
-        return { count: 0, daysCount: 0, dayRows: [], weakList: [] };
+        return { count: 0, daysCount: 0, perfectSentences: 0, dayRows: [], weakList: [], goodWords: [] };
       }
 
       const avgAcc = Math.round(accSum / totalSentences);
-      const weakList = Object.values(mergedWeak);
+      const weakList = Object.values(mergedWeak).sort((a, b) => (b.count || 1) - (a.count || 1));
       const silentIssues = weakList.filter(w => w.type === "silent").length;
       const isBeginner = avgAcc < 75 || silentIssues >= 2;
-      const levelTitle = isBeginner ? "शुरुआती स्तर (Beginner)" : "मध्यम स्तर (Elementary)";
-      const recommendation = isBeginner
-        ? "विद्यार्थी अभी कई शब्दों या साइलेंट अक्षरों (walk, listen, honest, know, hour) में अटक रहे हैं। इन्हें Phonics (अक्षरों की ध्वनि) और रोज़मर्रा के छोटे वाक्यों से सिखाना शुरू करें।"
-        : "विद्यार्थी बिना ज़्यादा अटके वाक्य पढ़ पा रहे हैं! अब सीधे Spoken English, S/SH और V/W उच्चारण अभ्यास तथा सामान्य दैनिक बातचीत पर काम शुरू किया जा सकता है।";
+      const levelTitle = isBeginner ? "Beginner Level (शुरुआती स्तर)" : "Elementary Level (मध्यम स्तर)";
 
-      return { count: totalSentences, daysCount: dayRows.length, avgAcc, isBeginner, levelTitle, recommendation, dayRows, weakList };
+      let praiseEn = "GREAT START! KEEP GOING!";
+      let praiseHi = "बहुत अच्छी शुरुआत! रोज़ थोड़ा अभ्यास करने से आप जल्दी निखरेंगे।";
+      let praiseEmoji = "🌱";
+      let accentColor = "#D97706";
+      let bannerStart = "#B45309";
+      let bannerEnd = "#EA580C";
+
+      if (avgAcc >= 90) {
+        praiseEn = "CONGRATULATIONS! OUTSTANDING!";
+        praiseHi = "बधाई हो! आपका उच्चारण और आत्मविश्वास वाकई शानदार है!";
+        praiseEmoji = "🏆";
+        accentColor = "#059669";
+        bannerStart = "#047857";
+        bannerEnd = "#0D9488";
+      } else if (avgAcc >= 75) {
+        praiseEn = "VERY GOOD! KEEP SHINING!";
+        praiseHi = "बहुत अच्छा प्रयास! आप तेज़ी से साफ़ इंग्लिश बोलना सीख रहे हैं!";
+        praiseEmoji = "🌟";
+        accentColor = "#4F46E5";
+        bannerStart = "#3730A3";
+        bannerEnd = "#4F46E5";
+      } else if (avgAcc >= 55) {
+        praiseEn = "GOOD EFFORT! YOU ARE IMPROVING!";
+        praiseHi = "अच्छा प्रयास! बस कुछ शब्दों पर ध्यान दें, आप बहुत आगे बढ़ेंगे!";
+        praiseEmoji = "💪";
+        accentColor = "#2563EB";
+        bannerStart = "#1D4ED8";
+        bannerEnd = "#4338CA";
+      }
+
+      return {
+        count: totalSentences,
+        daysCount: dayRows.length,
+        perfectSentences,
+        avgAcc,
+        isBeginner,
+        levelTitle,
+        praiseEn,
+        praiseHi,
+        praiseEmoji,
+        accentColor,
+        bannerStart,
+        bannerEnd,
+        dayRows,
+        weakList,
+        goodWords: Array.from(mergedGood).slice(0, 8)
+      };
+    }
+
+    function canvasRoundRect(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + w, y, x + w, y + h, radius);
+      ctx.arcTo(x + w, y + h, x, y + h, radius);
+      ctx.arcTo(x, y + h, x, y, radius);
+      ctx.arcTo(x, y, x + w, y, radius);
+      ctx.closePath();
+    }
+
+    function canvasWrapLines(ctx, text, maxWidth, maxLines = 3) {
+      const words = String(text || "").split(/\s+/);
+      const lines = [];
+      let line = "";
+      for (let i = 0; i < words.length; i++) {
+        const test = line ? `${line} ${words[i]}` : words[i];
+        if (ctx.measureText(test).width > maxWidth && line) {
+          lines.push(line);
+          line = words[i];
+          if (lines.length >= maxLines - 1) {
+            const rest = words.slice(i + 1).join(" ");
+            let finalLine = rest ? `${line} ${rest}` : line;
+            while (ctx.measureText(finalLine + "…").width > maxWidth && finalLine.length > 4) {
+              finalLine = finalLine.slice(0, -1);
+            }
+            lines.push(rest ? finalLine + "…" : finalLine);
+            return lines;
+          }
+        } else {
+          line = test;
+        }
+      }
+      if (line) lines.push(line);
+      return lines;
+    }
+
+    function buildReportCardImage(summary, periodLabel) {
+      const W = 800;
+      const pad = 34;
+      const contentW = W - pad * 2;
+      const weakDisplay = summary.weakList.slice(0, 6);
+      const dayDisplay = summary.dayRows.slice(0, 5);
+
+      const weakCardH = weakDisplay.length > 0 ? (68 + weakDisplay.length * 64 + 14) : 112;
+      const dayCardH = dayDisplay.length > 1 ? (56 + dayDisplay.length * 36 + 16) : 0;
+      const H = 205 + 168 + 112 + weakCardH + (dayCardH ? dayCardH + 20 : 0) + 92;
+
+      const scale = 2;
+      const canvas = document.createElement("canvas");
+      canvas.width = W * scale;
+      canvas.height = H * scale;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(scale, scale);
+
+      const fontSans = "'Inter', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif";
+
+      // Card background
+      ctx.fillStyle = "#F8FAFC";
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle outer border frame
+      canvasRoundRect(ctx, 12, 12, W - 24, H - 24, 24);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#E2E8F0";
+      ctx.stroke();
+
+      // Header Banner Gradient
+      ctx.save();
+      canvasRoundRect(ctx, 12, 12, W - 24, 182, 24);
+      ctx.clip();
+      const grad = ctx.createLinearGradient(12, 12, W - 12, 194);
+      grad.addColorStop(0, summary.bannerStart);
+      grad.addColorStop(1, summary.bannerEnd);
+      ctx.fillStyle = grad;
+      ctx.fillRect(12, 12, W - 24, 182);
+
+      // Decorative soft circles in header
+      ctx.fillStyle = "rgba(255,255,255,0.09)";
+      ctx.beginPath();
+      ctx.arc(W - 70, 52, 90, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(90, 185, 70, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Top subtitle pill
+      ctx.fillStyle = "rgba(255,255,255,0.18)";
+      canvasRoundRect(ctx, pad, 30, 310, 28, 14);
+      ctx.fill();
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = `700 12px ${fontSans}`;
+      ctx.fillText("ENGLISH SPEAKING PRACTICE REPORT", pad + 14, 48);
+
+      // Date pill top right
+      const datePillText = `📅 ${periodLabel}`;
+      ctx.font = `600 13px ${fontSans}`;
+      const dpW = Math.min(280, ctx.measureText(datePillText).width + 26);
+      ctx.fillStyle = "rgba(255,255,255,0.2)";
+      canvasRoundRect(ctx, W - pad - dpW, 30, dpW, 28, 14);
+      ctx.fill();
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillText(datePillText, W - pad - dpW + 13, 49);
+
+      // Motivational Headline (English)
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = `800 28px ${fontSans}`;
+      ctx.fillText(`${summary.praiseEmoji} ${summary.praiseEn}`, pad, 102);
+
+      // Hindi Motivational Subtitle
+      ctx.fillStyle = "rgba(255,255,255,0.95)";
+      ctx.font = `600 16px ${fontSans}`;
+      ctx.fillText(summary.praiseHi, pad, 134);
+
+      // Student Name + Level Badge inside header bottom
+      const studentLabel = state.studentName ? `Student: ${state.studentName}` : "English Pronunciation Coach";
+      ctx.fillStyle = "rgba(255,255,255,0.88)";
+      ctx.font = `600 14px ${fontSans}`;
+      ctx.fillText(`👤 ${studentLabel}   •   🎖️ ${summary.levelTitle}`, pad, 168);
+
+      // === SECTION 1: SCORE GAUGE + 3 STAT CARDS ===
+      let y = 216;
+      canvasRoundRect(ctx, pad, y, contentW, 146, 18);
+      ctx.fillStyle = "#F8FAFC";
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = "#E2E8F0";
+      ctx.stroke();
+
+      // Circular Gauge on left
+      const cx = pad + 84;
+      const cy = y + 73;
+      const rad = 50;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+      ctx.lineWidth = 11;
+      ctx.strokeStyle = "#E2E8F0";
+      ctx.stroke();
+
+      const startAng = -Math.PI / 2;
+      const endAng = startAng + (Math.max(0, Math.min(100, summary.avgAcc)) / 100) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rad, startAng, endAng);
+      ctx.lineWidth = 11;
+      ctx.lineCap = "round";
+      ctx.strokeStyle = summary.accentColor;
+      ctx.stroke();
+
+      ctx.fillStyle = "#0F172A";
+      ctx.font = `800 26px ${fontSans}`;
+      ctx.textAlign = "center";
+      ctx.fillText(`${summary.avgAcc}%`, cx, cy + 5);
+      ctx.fillStyle = "#64748B";
+      ctx.font = `600 11px ${fontSans}`;
+      ctx.fillText("ACCURACY", cx, cy + 23);
+      ctx.textAlign = "left";
+
+      // 3 Stat Tiles on the right of the gauge
+      const statsX = pad + 172;
+      const tileGap = 14;
+      const tileW = (contentW - 186 - tileGap * 2) / 3;
+      const statCards = [
+        { label: "Sentences Done", sub: "पूर्ण वाक्य", val: String(summary.count), color: "#4F46E5", bg: "#EEF2FF" },
+        { label: "Practice Days", sub: "अभ्यास के दिन", val: String(summary.daysCount), color: "#059669", bg: "#ECFDF5" },
+        { label: "Star Sentences", sub: "90%+ सटीकता", val: String(summary.perfectSentences), color: "#D97706", bg: "#FFFBEB" }
+      ];
+      statCards.forEach((st, idx) => {
+        const tx = statsX + idx * (tileW + tileGap);
+        const ty = y + 20;
+        canvasRoundRect(ctx, tx, ty, tileW, 106, 14);
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = "#E2E8F0";
+        ctx.stroke();
+
+        canvasRoundRect(ctx, tx + 12, ty + 12, 46, 36, 10);
+        ctx.fillStyle = st.bg;
+        ctx.fill();
+        ctx.fillStyle = st.color;
+        ctx.font = `800 22px ${fontSans}`;
+        ctx.textAlign = "center";
+        ctx.fillText(st.val, tx + 35, ty + 38);
+        ctx.textAlign = "left";
+
+        ctx.fillStyle = "#0F172A";
+        ctx.font = `700 13px ${fontSans}`;
+        ctx.fillText(st.label, tx + 12, ty + 72);
+        ctx.fillStyle = "#64748B";
+        ctx.font = `500 12px ${fontSans}`;
+        ctx.fillText(st.sub, tx + 12, ty + 91);
+      });
+
+      // === SECTION 2: WELL DONE! (STRENGTHS) ===
+      y += 166;
+      canvasRoundRect(ctx, pad, y, contentW, 92, 16);
+      ctx.fillStyle = "#ECFDF5";
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = "#A7F3D0";
+      ctx.stroke();
+
+      ctx.fillStyle = "#065F46";
+      ctx.font = `800 15px ${fontSans}`;
+      ctx.fillText("✅ WELL DONE! (आपने यहाँ बहुत अच्छा किया)", pad + 18, y + 30);
+
+      let wellDoneText = "";
+      if (summary.goodWords.length > 0) {
+        wellDoneText = `आपने ${summary.count} वाक्यों का नियमित अभ्यास किया और "${summary.goodWords.slice(0, 5).join(", ")}" जैसे शब्दों का साफ़ उच्चारण किया!`;
+      } else if (summary.avgAcc >= 75) {
+        wellDoneText = `आपने ${summary.count} वाक्य ${summary.avgAcc}% सटीकता के साथ पूरे किए। आपका आत्मविश्वास और प्रवाह लगातार बढ़ रहा है!`;
+      } else {
+        wellDoneText = `आपने ${summary.count} वाक्यों का पूरा अभ्यास किया — नियमित अभ्यास ही फर्राटेदार इंग्लिश की सबसे बड़ी कुंजी है!`;
+      }
+      ctx.fillStyle = "#047857";
+      ctx.font = `600 14px ${fontSans}`;
+      const wdLines = canvasWrapLines(ctx, wellDoneText, contentW - 36, 2);
+      wdLines.forEach((ln, i) => ctx.fillText(ln, pad + 18, y + 55 + i * 21));
+
+      // === SECTION 3: YOU HAVE TO IMPROVE HERE ===
+      y += 112;
+      canvasRoundRect(ctx, pad, y, contentW, weakCardH, 16);
+      ctx.fillStyle = weakDisplay.length > 0 ? "#FFF7ED" : "#F0FDF4";
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = weakDisplay.length > 0 ? "#FDBA74" : "#86EFAC";
+      ctx.stroke();
+
+      ctx.fillStyle = weakDisplay.length > 0 ? "#9A3412" : "#166534";
+      ctx.font = `800 15px ${fontSans}`;
+      ctx.fillText("🎯 YOU HAVE TO IMPROVE HERE (यहाँ सुधार करें)", pad + 18, y + 32);
+
+      if (weakDisplay.length === 0) {
+        ctx.fillStyle = "#15803D";
+        ctx.font = `700 15px ${fontSans}`;
+        ctx.fillText("✨ Perfect! इस अवधि में कोई भी प्रमुख शब्द गलत नहीं हुआ — Very Good!", pad + 18, y + 66);
+        ctx.fillStyle = "#166534";
+        ctx.font = `500 13px ${fontSans}`;
+        ctx.fillText("अब रोज़ नए 10 वाक्यों के साथ अपनी रफ़्तार (Fluency) और बेहतर बनाएँ।", pad + 18, y + 90);
+      } else {
+        ctx.fillStyle = "#C2410C";
+        ctx.font = `500 12.5px ${fontSans}`;
+        ctx.fillText("इन शब्दों को रोज़ 3-4 बार धीरे और साफ़ बोलने का अभ्यास करें:", pad + 18, y + 52);
+
+        weakDisplay.forEach((w, idx) => {
+          const wy = y + 66 + idx * 64;
+          canvasRoundRect(ctx, pad + 16, wy, contentW - 32, 54, 12);
+          ctx.fillStyle = "#FFFFFF";
+          ctx.fill();
+          ctx.lineWidth = 1;
+          ctx.strokeStyle = "#FED7AA";
+          ctx.stroke();
+
+          // Number circle
+          ctx.beginPath();
+          ctx.arc(pad + 38, wy + 27, 13, 0, Math.PI * 2);
+          ctx.fillStyle = "#FFEDD5";
+          ctx.fill();
+          ctx.fillStyle = "#C2410C";
+          ctx.font = `800 12px ${fontSans}`;
+          ctx.textAlign = "center";
+          ctx.fillText(String(idx + 1), pad + 38, wy + 31);
+          ctx.textAlign = "left";
+
+          // Word + Hindi phonetic
+          ctx.fillStyle = "#0F172A";
+          ctx.font = `800 15px ${fontSans}`;
+          const wordTitle = w.hindi ? `${w.word}  (${w.hindi})` : w.word;
+          ctx.fillText(wordTitle, pad + 60, wy + 23);
+
+          // Rule tip
+          ctx.fillStyle = "#475569";
+          ctx.font = `500 12.5px ${fontSans}`;
+          const ruleLines = canvasWrapLines(ctx, w.rule || "इस शब्द को धीरे और साफ़ बोलें।", contentW - 110, 1);
+          ctx.fillText(ruleLines[0] || "", pad + 60, wy + 43);
+        });
+      }
+
+      // === SECTION 4: MULTI-DAY PROGRESS BARS (if > 1 day) ===
+      if (dayCardH > 0) {
+        y += weakCardH + 20;
+        canvasRoundRect(ctx, pad, y, contentW, dayCardH, 16);
+        ctx.fillStyle = "#F8FAFC";
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = "#E2E8F0";
+        ctx.stroke();
+
+        ctx.fillStyle = "#1E293B";
+        ctx.font = `800 14px ${fontSans}`;
+        ctx.fillText("📅 DAILY PRACTICE LOG (दैनिक प्रगति)", pad + 18, y + 32);
+
+        dayDisplay.forEach((row, idx) => {
+          const ry = y + 48 + idx * 36;
+          ctx.fillStyle = "#334155";
+          ctx.font = `700 13px ${fontSans}`;
+          ctx.fillText(formatDisplayDate(row.date), pad + 18, ry + 18);
+
+          ctx.fillStyle = "#64748B";
+          ctx.font = `600 12px ${fontSans}`;
+          ctx.fillText(`${row.count} वाक्य`, pad + 150, ry + 18);
+
+          // Progress bar track
+          const barX = pad + 235;
+          const barW = contentW - 325;
+          canvasRoundRect(ctx, barX, ry + 7, barW, 14, 7);
+          ctx.fillStyle = "#E2E8F0";
+          ctx.fill();
+
+          const fillW = Math.max(14, Math.round((Math.min(100, row.avgAcc) / 100) * barW));
+          canvasRoundRect(ctx, barX, ry + 7, fillW, 14, 7);
+          ctx.fillStyle = row.avgAcc >= 80 ? "#10B981" : (row.avgAcc >= 60 ? "#4F46E5" : "#F59E0B");
+          ctx.fill();
+
+          ctx.fillStyle = "#0F172A";
+          ctx.font = `800 13px ${fontSans}`;
+          ctx.textAlign = "right";
+          ctx.fillText(`${row.avgAcc}%`, W - pad - 18, ry + 19);
+          ctx.textAlign = "left";
+        });
+      }
+
+      // === FOOTER MOTIVATIONAL QUOTE ===
+      const footerY = H - 56;
+      ctx.fillStyle = "#4F46E5";
+      ctx.font = `700 14px ${fontSans}`;
+      ctx.textAlign = "center";
+      ctx.fillText("✨ Keep Practicing Daily — Every Day Your English Gets Stronger! ✨", W / 2, footerY);
+      ctx.fillStyle = "#94A3B8";
+      ctx.font = `500 11.5px ${fontSans}`;
+      ctx.fillText("English Pronunciation Coach • Daily AI Audio Practice", W / 2, footerY + 20);
+      ctx.textAlign = "left";
+
+      return canvas.toDataURL("image/png");
     }
 
     function renderReportContent() {
@@ -2220,10 +2806,22 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
       const effFrom = mode === "today" ? today : (mode === "all" ? "" : fromDate);
       const effTo = mode === "today" ? today : (mode === "all" ? "" : toDate);
       const summary = computeFilteredReport(effFrom, effTo);
+      const savedDates = getSavedPracticeDates();
 
       const presetBtnCls = active => active
         ? "px-2.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white transition"
         : "px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition";
+
+      const savedDatePillsHtml = savedDates.length > 0
+        ? `<div class="pt-2 border-t border-slate-200 flex flex-wrap items-center gap-1.5">
+             <span class="text-[11px] font-bold text-slate-500">सेव की गई तारीखें:</span>
+             ${savedDates.slice(0, 10).map(d => {
+               const dayCount = Object.keys(state.historyByDate[d]?.results || {}).length;
+               const isSelected = (mode === "custom" && fromDate === d && toDate === d) || (mode === "today" && d === today);
+               return `<button type="button" data-select-date="${escapeHtml(d)}" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border transition ${isSelected ? "bg-indigo-600 text-white border-indigo-600" : "bg-white hover:bg-indigo-50 text-slate-700 border-slate-300"}">📅 ${escapeHtml(formatDisplayDate(d))} (${dayCount})</button>`;
+             }).join("")}
+           </div>`
+        : "";
 
       const filterBarHtml = `
         <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
@@ -2231,6 +2829,7 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
             <span class="text-xs font-bold text-slate-700">रिपोर्ट की अवधि चुनें:</span>
             <div class="flex flex-wrap gap-1.5">
               <button type="button" data-report-preset="today" class="${presetBtnCls(mode === "today")}">आज की रिपोर्ट</button>
+              <button type="button" data-report-preset="yesterday" class="${presetBtnCls(mode === "yesterday")}">पिछला दिन (कल)</button>
               <button type="button" data-report-preset="7days" class="${presetBtnCls(mode === "7days")}">पिछले 7 दिन</button>
               <button type="button" data-report-preset="all" class="${presetBtnCls(mode === "all")}">सभी दिन</button>
               <button type="button" data-report-preset="custom" class="${presetBtnCls(mode === "custom")}">कस्टम तारीख</button>
@@ -2249,80 +2848,51 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
               रिपोर्ट बनाएँ
             </button>
           </div>
+          ${savedDatePillsHtml}
         </div>
       `;
 
       let bodyHtml = "";
       if (summary.count === 0) {
+        state.currentReportDataUrl = "";
         bodyHtml = `
           <div class="text-center py-6 space-y-2.5">
             <div class="w-12 h-12 mx-auto rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center">
               <i data-lucide="calendar-x" class="w-6 h-6"></i>
             </div>
             <h3 class="text-sm sm:text-base font-bold text-slate-800">चुनी हुई तारीख में कोई अभ्यास रिकॉर्ड नहीं मिला</h3>
-            <p class="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">कृपया कोई दूसरी तारीख चुनें या पहले कम से कम 1 वाक्य माइक दबाकर बोलें।</p>
+            <p class="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">ऊपर सेव की गई कोई तारीख चुनें या पहले कम से कम 1 वाक्य माइक दबाकर बोलें।</p>
           </div>
         `;
       } else {
-        const weakHtml = summary.weakList.length > 0
-          ? summary.weakList.map(w => `
-              <div class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-rose-50/70 border border-rose-200">
-                <div>
-                  <span class="font-bold text-slate-900">${escapeHtml(w.word)}</span>
-                  <span class="text-indigo-700 font-semibold text-xs ml-1">(${escapeHtml(w.hindi)})</span>
-                  <p class="text-xs text-slate-600 mt-0.5">${escapeHtml(w.rule)}</p>
-                </div>
-                <button type="button" data-speak-word="${escapeHtml(w.word)}" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-white border border-rose-200 hover:bg-rose-100 text-rose-700 text-xs font-semibold inline-flex items-center gap-1">
-                  <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
-                  <span>सुनें</span>
-                </button>
-              </div>
-            `).join("")
-          : `<p class="text-sm text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg p-3">कोई भी मुख्य शब्द गलत नहीं हुआ — बहुत बढ़िया!</p>`;
+        const periodLabel = mode === "today"
+          ? formatDisplayDate(today)
+          : (mode === "all"
+            ? `All Saved Days (${summary.daysCount})`
+            : (effFrom === effTo ? formatDisplayDate(effFrom) : `${formatDisplayDate(effFrom)} – ${formatDisplayDate(effTo)}`));
 
-        const dayRowsHtml = summary.dayRows.length > 0
-          ? `<div class="space-y-1.5">
-               <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wide">तारीख के अनुसार विवरण:</h4>
-               <div class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden bg-white">
-                 ${summary.dayRows.map(r => `
-                   <div class="px-3 py-2 flex items-center justify-between text-xs sm:text-sm">
-                     <span class="font-semibold text-slate-800">📅 ${escapeHtml(r.date)}</span>
-                     <div class="flex items-center gap-3">
-                       <span class="text-slate-600">${r.count} वाक्य</span>
-                       <span class="px-2 py-0.5 rounded-full text-xs font-bold ${r.avgAcc >= 80 ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}">${r.avgAcc}%</span>
-                     </div>
-                   </div>
-                 `).join("")}
-               </div>
+        const imgDataUrl = buildReportCardImage(summary, periodLabel);
+        state.currentReportDataUrl = imgDataUrl;
+        const safeDateTag = mode === "today" ? today : (mode === "all" ? "all-days" : `${effFrom || today}`);
+        state.currentReportFilename = `English-Practice-Report-${safeDateTag}.png`;
+
+        const quickAudioChips = summary.weakList.length > 0
+          ? `<div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200 flex flex-wrap items-center gap-1.5">
+               <span class="text-xs font-bold text-amber-900 mr-1">🔊 सुधार योग्य शब्द सुनें:</span>
+               ${summary.weakList.slice(0, 8).map(w => `
+                 <button type="button" data-speak-word="${escapeHtml(w.word)}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-semibold transition">
+                   <i data-lucide="volume-2" class="w-3.5 h-3.5 text-amber-700"></i>
+                   <span>${escapeHtml(w.word)}</span>
+                 </button>
+               `).join("")}
              </div>`
           : "";
 
-        const badgeBg = summary.isBeginner ? "bg-amber-50 border-amber-200 text-amber-900" : "bg-emerald-50 border-emerald-200 text-emerald-900";
         bodyHtml = `
-          <div class="p-4 rounded-xl border ${badgeBg} space-y-1.5">
-            <p class="text-xs font-bold uppercase tracking-wide opacity-80">पहचाना गया स्तर (${summary.daysCount} दिन का अभ्यास)</p>
-            <h3 class="text-xl font-extrabold">${summary.levelTitle}</h3>
-            <p class="text-sm leading-relaxed">${summary.recommendation}</p>
+          <div class="rounded-2xl overflow-hidden border border-slate-200 shadow-md bg-slate-100">
+            <img id="reportCardImg" src="${imgDataUrl}" alt="English Speaking Practice Report Card" class="w-full h-auto block" />
           </div>
-          <div class="grid grid-cols-3 gap-2.5">
-            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-center">
-              <p class="text-xs text-slate-500">पूर्ण वाक्य</p>
-              <p class="text-lg font-extrabold text-slate-900">${summary.count}</p>
-            </div>
-            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-center">
-              <p class="text-xs text-slate-500">औसत सटीकता</p>
-              <p class="text-lg font-extrabold text-indigo-700">${summary.avgAcc}%</p>
-            </div>
-            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-center">
-              <p class="text-xs text-slate-500">सुधार योग्य शब्द</p>
-              <p class="text-lg font-extrabold text-rose-600">${summary.weakList.length}</p>
-            </div>
-          </div>
-          ${dayRowsHtml}
-          <div class="space-y-2">
-            <h4 class="text-sm font-bold text-slate-800">जिन शब्दों का अभ्यास करना है:</h4>
-            <div class="space-y-2">${weakHtml}</div>
-          </div>
+          ${quickAudioChips}
         `;
       }
 
@@ -2332,8 +2902,18 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
 
     function openReportModal() {
       const today = getTodayDateString();
-      if (!state.reportFilter.fromDate) state.reportFilter.fromDate = today;
-      if (!state.reportFilter.toDate) state.reportFilter.toDate = today;
+      if (Object.keys(state.results).length > 0) {
+        archiveUnsavedResultsToDate(state.lastDailyDate || today);
+      }
+      const savedDates = getSavedPracticeDates();
+      const todayHasData = savedDates.includes(today);
+
+      if (!todayHasData && savedDates.length > 0) {
+        const latestDate = savedDates[0];
+        state.reportFilter = { mode: "custom", fromDate: latestDate, toDate: latestDate };
+      } else {
+        state.reportFilter = { mode: "today", fromDate: today, toDate: today };
+      }
       renderReportContent();
       els.reportModal.classList.remove("hidden");
       els.reportModal.classList.add("flex");
@@ -2342,6 +2922,35 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
     function closeReportModal() {
       els.reportModal.classList.add("hidden");
       els.reportModal.classList.remove("flex");
+    }
+
+    function updateStudentNameUI() {
+      const name = (state.studentName || "").trim();
+      if (els.studentNameChipLabel) {
+        els.studentNameChipLabel.textContent = name || "नाम लिखें";
+      }
+      if (els.btnStudentNameChip) {
+        if (name) {
+          els.btnStudentNameChip.className = "inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-800 text-xs font-bold transition max-w-[125px] sm:max-w-[160px]";
+        } else {
+          els.btnStudentNameChip.className = "inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-bold transition max-w-[125px] sm:max-w-[160px]";
+        }
+      }
+    }
+
+    function openStudentNameModal(allowDismiss = true) {
+      els.welcomeStudentNameInput.value = state.studentName || "";
+      if (allowDismiss) els.btnCloseNameModal.classList.remove("hidden");
+      else els.btnCloseNameModal.classList.add("hidden");
+      els.studentNameModal.classList.remove("hidden");
+      els.studentNameModal.classList.add("flex");
+      if (window.lucide) lucide.createIcons({ nodes: [els.studentNameModal] });
+      setTimeout(() => els.welcomeStudentNameInput.focus(), 50);
+    }
+
+    function closeStudentNameModal() {
+      els.studentNameModal.classList.add("hidden");
+      els.studentNameModal.classList.remove("flex");
     }
 
     function openSettingsModal() {
@@ -2360,35 +2969,43 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
       els.settingsModal.classList.remove("flex");
     }
 
-    function copyReportText() {
-      const today = getTodayDateString();
-      const { mode, fromDate, toDate } = state.reportFilter;
-      const effFrom = mode === "today" ? today : (mode === "all" ? "" : fromDate);
-      const effTo = mode === "today" ? today : (mode === "all" ? "" : toDate);
-      const summary = computeFilteredReport(effFrom, effTo);
-      if (summary.count === 0) {
-        showToast("कॉपी करने के लिए चुनी हुई तारीख में कोई डेटा नहीं है।");
+    function downloadReportImage() {
+      if (!state.currentReportDataUrl) {
+        showToast("डाउनलोड करने के लिए चुनी हुई तारीख में कोई रिपोर्ट नहीं है।");
         return;
       }
-      const periodLabel = mode === "today" ? today : (mode === "all" ? "सभी दिन" : `${effFrom} से ${effTo}`);
-      const weakNames = summary.weakList.map(w => `${w.word} (${w.hindi})`).join(", ") || "कोई नहीं";
-      const dayLines = summary.dayRows.map(r => `- ${r.date}: ${r.count} वाक्य (${r.avgAcc}%)`).join("\n");
-      const nameLine = state.studentName ? `विद्यार्थी: ${state.studentName}\n` : "";
-      const text = `इंग्लिश उच्चारण रिपोर्ट (${periodLabel})\n${nameLine}स्तर: ${summary.levelTitle}\nकुल दिन: ${summary.daysCount} | कुल वाक्य: ${summary.count} | औसत सटीकता: ${summary.avgAcc}%\n${dayLines}\nअभ्यास के लिए शब्द: ${weakNames}\nसुझाव: ${summary.recommendation}`;
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(() => showToast("रिपोर्ट कॉपी हो गई!")).catch(() => fallbackCopy(text));
-      } else {
-        fallbackCopy(text);
-      }
+      const a = document.createElement("a");
+      a.href = state.currentReportDataUrl;
+      a.download = state.currentReportFilename || "English-Practice-Report.png";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showToast("📥 रिपोर्ट इमेज (PNG) डाउनलोड हो गई!");
     }
 
-    function fallbackCopy(text) {
-      const ta = document.createElement("textarea");
-      ta.value = text;
-      document.body.appendChild(ta);
-      ta.select();
-      try { document.execCommand("copy"); showToast("रिपोर्ट कॉपी हो गई!"); } catch (e) { showToast("कॉपी नहीं हो सका।"); }
-      document.body.removeChild(ta);
+    async function shareReportImage() {
+      if (!state.currentReportDataUrl) {
+        showToast("शेयर करने के लिए चुनी हुई तारीख में कोई रिपोर्ट नहीं है।");
+        return;
+      }
+      try {
+        const res = await fetch(state.currentReportDataUrl);
+        const blob = await res.blob();
+        const file = new File([blob], state.currentReportFilename || "English-Practice-Report.png", { type: "image/png" });
+        if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
+          await navigator.share({
+            title: "English Speaking Practice Report",
+            text: "मेरी आज की इंग्लिश स्पीकिंग प्रैक्टिस रिपोर्ट!",
+            files: [file]
+          });
+          showToast("📤 रिपोर्ट इमेज शेयर हो गई!");
+          return;
+        }
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+      }
+      downloadReportImage();
+      showToast("📥 रिपोर्ट इमेज डाउनलोड हो गई — आप इसे WhatsApp पर शेयर कर सकते हैं!");
     }
 
     function saveTodaySet(sentences, dateStr) {
@@ -2406,6 +3023,7 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
 
     function saveProgress() {
       try {
+        savePermanentHistory();
         localStorage.setItem("hi_eng_pron_progress_v3", JSON.stringify({
           packKey: state.packKey,
           currentIndex: state.currentIndex,
@@ -2415,6 +3033,7 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
           geminiApiKey: state.geminiApiKey,
           studentName: state.studentName,
           customTopic: state.customTopic,
+          teacherSheetUrl: state.teacherSheetUrl,
           lastDailyDate: state.lastDailyDate,
           daysPracticed: state.daysPracticed
         }));
@@ -2426,18 +3045,23 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
         // Also migrate API key from v2 if already saved previously
         const oldRaw = localStorage.getItem("hi_eng_pron_progress_v2");
         const raw = localStorage.getItem("hi_eng_pron_progress_v3");
+        const permRaw = localStorage.getItem(PERMANENT_HISTORY_KEY);
         const parsed = raw ? JSON.parse(raw) : (oldRaw ? JSON.parse(oldRaw) : null);
+        const permHist = permRaw ? JSON.parse(permRaw) : {};
         if (parsed) {
           state.geminiApiKey = parsed.geminiApiKey || DEFAULT_GEMINI_API_KEY;
           state.studentName = parsed.studentName || "";
           state.customTopic = parsed.customTopic || "";
+          state.teacherSheetUrl = parsed.teacherSheetUrl || DEFAULT_TEACHER_SHEET_URL;
           state.lastDailyDate = parsed.lastDailyDate || "";
           state.daysPracticed = parsed.daysPracticed || 1;
           state.weakWords = parsed.weakWords || {};
           state.results = parsed.results || {};
-          state.historyByDate = parsed.historyByDate || {};
+          state.historyByDate = mergeHistoryMaps(parsed.historyByDate || {}, permHist);
           state.currentIndex = parsed.currentIndex || 0;
           state.packKey = parsed.packKey || "today";
+        } else {
+          state.historyByDate = permHist || {};
         }
       } catch (e) {}
     }
@@ -2514,12 +3138,30 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
         return;
       }
 
+      const selectDateBtn = e.target.closest("[data-select-date]");
+      if (selectDateBtn) {
+        const d = selectDateBtn.getAttribute("data-select-date");
+        const today = getTodayDateString();
+        if (d === today) {
+          state.reportFilter = { mode: "today", fromDate: today, toDate: today };
+        } else {
+          state.reportFilter = { mode: "custom", fromDate: d, toDate: d };
+        }
+        renderReportContent();
+        return;
+      }
+
       const presetBtn = e.target.closest("[data-report-preset]");
       if (presetBtn) {
         const mode = presetBtn.getAttribute("data-report-preset");
         const today = getTodayDateString();
         if (mode === "today") {
           state.reportFilter = { mode: "today", fromDate: today, toDate: today };
+        } else if (mode === "yesterday") {
+          const yd = new Date();
+          yd.setDate(yd.getDate() - 1);
+          const yStr = `${yd.getFullYear()}-${String(yd.getMonth() + 1).padStart(2, "0")}-${String(yd.getDate()).padStart(2, "0")}`;
+          state.reportFilter = { mode: "yesterday", fromDate: yStr, toDate: yStr };
         } else if (mode === "7days") {
           const d = new Date();
           d.setDate(d.getDate() - 6);
@@ -2585,8 +3227,30 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
     els.btnReport.addEventListener("click", openReportModal);
     els.btnCloseReport.addEventListener("click", closeReportModal);
     els.btnCloseReportBottom.addEventListener("click", closeReportModal);
-    els.btnCopyReport.addEventListener("click", copyReportText);
+    els.btnDownloadReportImg.addEventListener("click", downloadReportImage);
+    els.btnShareReportImg.addEventListener("click", shareReportImage);
+
     els.reportModal.addEventListener("click", e => { if (e.target === els.reportModal) closeReportModal(); });
+
+    els.btnStudentNameChip.addEventListener("click", () => openStudentNameModal(true));
+    els.btnCloseNameModal.addEventListener("click", closeStudentNameModal);
+    els.studentNameModal.addEventListener("click", e => {
+      if (e.target === els.studentNameModal && state.studentName) closeStudentNameModal();
+    });
+    els.studentNameForm.addEventListener("submit", e => {
+      e.preventDefault();
+      const entered = els.welcomeStudentNameInput.value.trim();
+      if (!entered) {
+        showToast("कृपया अपना नाम लिखें।");
+        els.welcomeStudentNameInput.focus();
+        return;
+      }
+      state.studentName = entered;
+      saveProgress();
+      updateStudentNameUI();
+      closeStudentNameModal();
+      showToast(`नमस्ते ${entered}! अब आपका अभ्यास आपके नाम से सेव होगा।`);
+    });
 
     els.btnSettings.addEventListener("click", openSettingsModal);
     els.btnQuickSetupKey.addEventListener("click", openSettingsModal);
@@ -2600,6 +3264,7 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
       state.customTopic = els.inputCustomTopic.value.trim();
       saveProgress();
       updateAiModeUI();
+      updateStudentNameUI();
       closeSettingsModal();
       if (state.geminiApiKey) {
         showToast("✨ API Key स्थायी रूप से सेव हो गई! अब असली ऑडियो AI जाँच चालू है।");
@@ -2653,13 +3318,19 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
       // Check if it's a brand-new calendar day
       const isNewDay = state.lastDailyDate && state.lastDailyDate !== todayStr;
       if (isNewDay) {
-        state.daysPracticed = (state.daysPracticed || 1) + 1;
+        // Archive any unsaved results under the previous practice date before clearing
+        if (Object.keys(state.results || {}).length > 0) {
+          archiveUnsavedResultsToDate(state.lastDailyDate);
+        }
+        state.daysPracticed = Math.max((state.daysPracticed || 1) + 1, getSavedPracticeDates().length + 1);
         state.results = {};
         state.currentIndex = 0;
         state.lastDailyDate = todayStr;
         saveProgress();
         updateAiModeUI();
+        updateStudentNameUI();
         els.dayPackSelect.value = "today";
+        if (!state.studentName) openStudentNameModal(false);
         // Automatically generate today's fresh 10 sentences!
         generateNewDailyTenSentences(true);
         return;
@@ -2685,10 +3356,14 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
       state.currentIndex = Math.max(0, Math.min(state.sentences.length - 1, state.currentIndex));
       els.dayPackSelect.value = state.packKey;
       updateAiModeUI();
+      updateStudentNameUI();
       renderStepper();
       updateDock();
       updateHeaderScore();
       sendSentencePromptMessage(state.currentIndex, true);
+      if (!state.studentName) {
+        openStudentNameModal(false);
+      }
     }
 
     init();
