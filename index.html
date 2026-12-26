@@ -1784,7 +1784,6 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
         }
       });
       savePermanentHistory();
-      syncDayToTeacherSheet(today, sentenceObj, evalRes, true);
     }
 
     function getActiveSheetUrl() {
@@ -1801,7 +1800,7 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
         return false;
       }
 
-      const daySummary = computeFilteredReport(dateKey, dateKey);
+      const daySummary = computeFilteredReport(dateKey, dateKey, true);
       if (daySummary.count === 0 && !evalRes) {
         if (!silent) showToast("भेजने के लिए इस तारीख में कोई अभ्यास डेटा नहीं है।");
         return false;
@@ -1878,6 +1877,7 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
         };
       });
       savePermanentHistory();
+      syncDayToTeacherSheet(today, sentenceObj, evalRes, true);
     }
 
     function sendFeedbackMessage(sentenceObj, evalRes, recordingId = null) {
@@ -2370,9 +2370,9 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
       return `${dayNum} ${months[mIdx] || parts[1]} ${parts[0]}`;
     }
 
-    function computeFilteredReport(fromDate, toDate) {
+    function computeFilteredReport(fromDate, toDate, skipArchive = false) {
       const today = getTodayDateString();
-      if (Object.keys(state.results).length > 0) {
+      if (!skipArchive && Object.keys(state.results || {}).length > 0) {
         archiveUnsavedResultsToDate(state.lastDailyDate || today);
       }
 
@@ -2901,22 +2901,27 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
     }
 
     function openReportModal() {
-      const today = getTodayDateString();
-      if (Object.keys(state.results).length > 0) {
-        archiveUnsavedResultsToDate(state.lastDailyDate || today);
-      }
-      const savedDates = getSavedPracticeDates();
-      const todayHasData = savedDates.includes(today);
-
-      if (!todayHasData && savedDates.length > 0) {
-        const latestDate = savedDates[0];
-        state.reportFilter = { mode: "custom", fromDate: latestDate, toDate: latestDate };
-      } else {
-        state.reportFilter = { mode: "today", fromDate: today, toDate: today };
-      }
-      renderReportContent();
       els.reportModal.classList.remove("hidden");
       els.reportModal.classList.add("flex");
+      try {
+        const today = getTodayDateString();
+        if (Object.keys(state.results || {}).length > 0) {
+          archiveUnsavedResultsToDate(state.lastDailyDate || today);
+        }
+        const savedDates = getSavedPracticeDates();
+        const todayHasData = savedDates.includes(today);
+
+        if (!todayHasData && savedDates.length > 0) {
+          const latestDate = savedDates[0];
+          state.reportFilter = { mode: "custom", fromDate: latestDate, toDate: latestDate };
+        } else {
+          state.reportFilter = { mode: "today", fromDate: today, toDate: today };
+        }
+        renderReportContent();
+      } catch (err) {
+        console.error("Report render error:", err);
+        els.reportBody.innerHTML = `<div class="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm">रिपोर्ट बनाने में अस्थायी त्रुटि हुई। कृपया पेज रिफ्रेश करके पुनः प्रयास करें।</div>`;
+      }
     }
 
     function closeReportModal() {
