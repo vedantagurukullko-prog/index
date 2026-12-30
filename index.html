@@ -1032,6 +1032,8 @@
       studentName: "",
       customTopic: "",
       lastDailyDate: "",
+      todayRound: 1,
+      usedSentences: [],
       daysPracticed: 1,
       isGenerating: false
     };
@@ -1353,27 +1355,63 @@
     // =========================================================================
     // 6. AUTO DAILY 10-SENTENCE GENERATOR (Date-Driven + Unlimited AI)
     // =========================================================================
+    const ROUND_THEMES = [
+      "रोज़मर्रा की बातचीत, परिवार और सुबह की दिनचर्या",
+      "बाज़ार, खरीदारी, यात्रा और दोस्तों से बातचीत",
+      "पढ़ाई, स्कूल, किताबें और लक्ष्य",
+      "स्वास्थ्य, प्रकृति, मौसम और खेलकूद",
+      "कामकाज, शिष्टाचार, सहायता और आत्मविश्वास"
+    ];
+
+    function rememberCurrentSetAsUsed() {
+      const existing = new Set((state.usedSentences || []).map(t => String(t).trim().toLowerCase()));
+      (state.sentences || []).forEach(s => {
+        if (s && s.text) existing.add(String(s.text).trim().toLowerCase());
+      });
+      const todayEntry = state.historyByDate && state.historyByDate[getTodayDateString()];
+      if (todayEntry && todayEntry.results) {
+        Object.values(todayEntry.results).forEach(r => {
+          if (r && r.text) existing.add(String(r.text).trim().toLowerCase());
+        });
+      }
+      state.usedSentences = Array.from(existing).slice(-100);
+    }
+
     async function generateNewDailyTenSentences(isAutoDaily = false) {
       if (state.isGenerating) return;
       const todayStr = getTodayDateString();
+      const isSameDayNextRound = !isAutoDaily && state.lastDailyDate === todayStr;
+
+      // Remember previous sentences so they are NEVER repeated in the next round
+      rememberCurrentSetAsUsed();
+
+      // Advance round counter if starting another round on the same day
+      const nextRound = isSameDayNextRound ? ((state.todayRound || 1) + 1) : 1;
 
       if (state.geminiApiKey) {
         state.isGenerating = true;
         els.btnNewDailySet.disabled = true;
         const greeting = state.studentName ? `${escapeHtml(state.studentName)}, ` : "";
-        appendBotMessage(`<p class="text-xs sm:text-sm text-indigo-700 font-semibold flex items-center gap-2"><i data-lucide="sparkles" class="w-4 h-4"></i> ${greeting}AI आज (${getHindiTodayLabel()}) के 10 बिल्कुल नए इंग्लिश वाक्य तैयार कर रहा है...</p>`);
+        const roundTag = nextRound > 1 ? ` (राउंड ${nextRound})` : "";
+        appendBotMessage(`<p class="text-xs sm:text-sm text-indigo-700 font-semibold flex items-center gap-2"><i data-lucide="sparkles" class="w-4 h-4"></i> ${greeting}AI आज (${getHindiTodayLabel()})${roundTag} के 10 बिल्कुल नए इंग्लिश वाक्य तैयार कर रहा है...</p>`);
 
         const weakList = Object.keys(state.weakWords).slice(0, 6);
         const weakHint = weakList.length > 0
           ? `The student previously struggled with these words/sounds: ${weakList.join(", ")}. Gently include similar pronunciation patterns so they can improve.`
           : "";
-        const topic = state.customTopic.trim() || "रोज़मर्रा की बातचीत, परिवार, पढ़ाई, बाज़ार और सामान्य जीवन";
+        const defaultTheme = ROUND_THEMES[(nextRound - 1) % ROUND_THEMES.length];
+        const topic = state.customTopic.trim() ? `${state.customTopic.trim()} (${defaultTheme})` : defaultTheme;
         const studentContext = state.studentName ? `Student's name is ${state.studentName}.` : "";
+        const avoidList = (state.usedSentences || []).slice(-25);
+        const avoidHint = avoidList.length > 0
+          ? `IMPORTANT: The student ALREADY practiced these sentences recently. Do NOT repeat or closely paraphrase ANY of them:\n- ${avoidList.join("\n- ")}`
+          : "";
 
-        const prompt = `Create exactly 10 fresh, simple, everyday English sentences (8 to 15 words each) for a 12th-pass Hindi-medium student to practice speaking aloud on ${todayStr} (Practice Day ${state.daysPracticed}).
+        const prompt = `Create exactly 10 completely fresh, unique, everyday English sentences (8 to 15 words each) for a Hindi-medium student to practice speaking aloud on ${todayStr} (Practice Day ${state.daysPracticed}, Session Round #${nextRound}, Seed ${Date.now() % 10000}).
 ${studentContext}
-Topic focus: "${topic}".
+Topic focus for Round #${nextRound}: "${topic}".
 ${weakHint}
+${avoidHint}
 Include a balanced mix of:
 - S vs SH words (like sun/shines, shop/sold, school/study)
 - V vs W words (like village/very vs wake/water/warm)
@@ -1409,22 +1447,23 @@ Return ONLY valid JSON (no markdown fences) as an array of 10 objects:
           }));
 
           state.packKey = "today";
+          state.todayRound = nextRound;
           state.sentences = formatted;
           state.currentIndex = 0;
           state.results = {};
           state.lastDailyDate = todayStr;
           els.dayPackSelect.value = "today";
-          saveTodaySet(formatted, todayStr);
+          saveTodaySet(formatted, todayStr, nextRound);
           saveProgress();
           renderStepper();
           updateDock();
           updateHeaderScore();
-          appendBotMessage(`<p class="font-bold text-emerald-700">✨ ${isAutoDaily ? "सुप्रभात! " : ""}आज (${getHindiTodayLabel()}) के 10 नए AI वाक्य तैयार हैं। आइए वाक्य 1 से बोलकर अभ्यास शुरू करें:</p>`);
+          appendBotMessage(`<p class="font-bold text-emerald-700">✨ ${isAutoDaily ? "सुप्रभात! " : ""}आज (${getHindiTodayLabel()})${roundTag} के 10 बिल्कुल नए AI वाक्य तैयार हैं। आइए वाक्य 1 से बोलकर अभ्यास शुरू करें:</p>`);
           sendSentencePromptMessage(0, false);
-          showToast("आज के 10 नए AI वाक्य तैयार हो गए!");
+          showToast(`राउंड ${nextRound}: 10 नए AI वाक्य तैयार हो गए!`);
         } catch (err) {
-          showToast("AI से नए वाक्य नहीं बन सके — आज का स्मार्ट ऑफलाइन सेट तैयार किया गया है।");
-          generateOfflineFreshTen(todayStr);
+          showToast("AI से नए वाक्य नहीं बन सके — 10 अलग स्मार्ट वाक्य तैयार किए गए हैं।");
+          generateOfflineFreshTen(todayStr, nextRound);
         } finally {
           state.isGenerating = false;
           els.btnNewDailySet.disabled = false;
@@ -1432,10 +1471,13 @@ Return ONLY valid JSON (no markdown fences) as an array of 10 objects:
         return;
       }
 
-      generateOfflineFreshTen(todayStr);
+      generateOfflineFreshTen(todayStr, nextRound);
     }
 
-    function generateOfflineFreshTen(todayStr = getTodayDateString()) {
+    function generateOfflineFreshTen(todayStr = getTodayDateString(), forcedRound = null) {
+      rememberCurrentSetAsUsed();
+      const nextRound = forcedRound || (state.lastDailyDate === todayStr ? ((state.todayRound || 1) + 1) : 1);
+
       const allPool = [
         ...DAILY_PACKS.day1.sentences,
         ...DAILY_PACKS.day2.sentences,
@@ -1443,26 +1485,38 @@ Return ONLY valid JSON (no markdown fences) as an array of 10 objects:
         ...DAILY_PACKS.day4.sentences,
         ...DAILY_PACKS.day5.sentences
       ];
-      const copy = allPool.slice();
+      const usedSet = new Set((state.usedSentences || []).map(t => String(t).trim().toLowerCase()));
+      let freshCandidates = allPool.filter(s => !usedSet.has(String(s.text || "").trim().toLowerCase()));
+
+      // If student has practiced almost all 50 curated sentences, keep excluding only the current 10 so next round is still 100% different
+      if (freshCandidates.length < 10) {
+        const currentSet = new Set((state.sentences || []).map(s => String(s.text || "").trim().toLowerCase()));
+        state.usedSentences = Array.from(currentSet);
+        freshCandidates = allPool.filter(s => !currentSet.has(String(s.text || "").trim().toLowerCase()));
+      }
+
+      const copy = freshCandidates.slice();
       for (let i = copy.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [copy[i], copy[j]] = [copy[j], copy[i]];
       }
       const picked = copy.slice(0, 10).map((s, idx) => ({ ...s, id: idx + 1 }));
       state.packKey = "today";
+      state.todayRound = nextRound;
       state.sentences = picked;
       state.currentIndex = 0;
       state.results = {};
       state.lastDailyDate = todayStr;
       els.dayPackSelect.value = "today";
-      saveTodaySet(picked, todayStr);
+      saveTodaySet(picked, todayStr, nextRound);
       saveProgress();
       renderStepper();
       updateDock();
       updateHeaderScore();
-      appendBotMessage(`<p class="font-bold text-emerald-700">✨ आज के 10 नए वाक्यों का अभ्यास सेट तैयार है! आइए वाक्य 1 से शुरू करें:</p>`);
+      const roundLabel = nextRound > 1 ? ` (राउंड ${nextRound})` : "";
+      appendBotMessage(`<p class="font-bold text-emerald-700">✨ आज के 10 बिल्कुल नए वाक्यों का अभ्यास सेट${roundLabel} तैयार है! आइए वाक्य 1 से शुरू करें:</p>`);
       sendSentencePromptMessage(0, false);
-      showToast("नए 10 वाक्यों का सेट तैयार है!");
+      showToast(`राउंड ${nextRound}: 10 नए वाक्यों का सेट तैयार है!`);
     }
 
     // =========================================================================
@@ -1770,9 +1824,11 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
       const dayEntry = state.historyByDate[dateKey];
       if (!dayEntry.results) dayEntry.results = {};
       if (!dayEntry.weakWords) dayEntry.weakWords = {};
+      const roundPrefix = state.packKey === "today" ? `r${state.todayRound || 1}` : state.packKey;
       Object.entries(state.results).forEach(([id, r]) => {
-        if (!dayEntry.results[id]) {
-          dayEntry.results[id] = {
+        const keyedId = `${roundPrefix}_${id}`;
+        if (!dayEntry.results[keyedId] && !dayEntry.results[id]) {
+          dayEntry.results[keyedId] = {
             accuracy: r.accuracy || 0,
             missedCount: r.missedCount || 0
           };
@@ -1848,12 +1904,24 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
       if (!dayEntry.weakWords) dayEntry.weakWords = {};
       if (!Array.isArray(dayEntry.goodWords)) dayEntry.goodWords = [];
 
-      dayEntry.results[sentenceObj.id] = {
+      const roundPrefix = state.packKey === "today" ? `r${state.todayRound || 1}` : state.packKey;
+      const resultKey = `${roundPrefix}_${sentenceObj.id}`;
+      dayEntry.results[resultKey] = {
         accuracy: evalRes.accuracy,
         text: sentenceObj.text,
         missedCount: evalRes.missedWords.length,
+        round: state.todayRound || 1,
         timestamp: Date.now()
       };
+      // Track practiced sentence so future rounds do not repeat it
+      if (sentenceObj && sentenceObj.text) {
+        const normTxt = String(sentenceObj.text).trim().toLowerCase();
+        if (!Array.isArray(state.usedSentences)) state.usedSentences = [];
+        if (!state.usedSentences.includes(normTxt)) {
+          state.usedSentences.push(normTxt);
+          if (state.usedSentences.length > 80) state.usedSentences = state.usedSentences.slice(-80);
+        }
+      }
 
       (evalRes.wordResults || []).forEach(w => {
         if (w.correct && w.tip && !dayEntry.goodWords.includes(w.norm)) {
@@ -1995,6 +2063,10 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
         ? `<button type="button" data-action="open-report" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">
              <i data-lucide="award" class="w-3.5 h-3.5"></i>
              <span>आज की लेवल रिपोर्ट देखें</span>
+           </button>
+           <button type="button" data-action="next-fresh-set" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
+             <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+             <span>अगले 10 नए वाक्य शुरू करें</span>
            </button>`
         : `<button type="button" data-action="next-sentence" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">
              <span>अगला वाक्य (${sentenceObj.id + 1}/${state.sentences.length})</span>
@@ -3013,9 +3085,9 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
       showToast("📥 रिपोर्ट इमेज डाउनलोड हो गई — आप इसे WhatsApp पर शेयर कर सकते हैं!");
     }
 
-    function saveTodaySet(sentences, dateStr) {
+    function saveTodaySet(sentences, dateStr, roundNum = 1) {
       try {
-        localStorage.setItem("hi_eng_today_set_v3", JSON.stringify({ date: dateStr, sentences }));
+        localStorage.setItem("hi_eng_today_set_v3", JSON.stringify({ date: dateStr, round: roundNum, sentences }));
       } catch (e) {}
     }
 
@@ -3040,6 +3112,8 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
           customTopic: state.customTopic,
           teacherSheetUrl: state.teacherSheetUrl,
           lastDailyDate: state.lastDailyDate,
+          todayRound: state.todayRound || 1,
+          usedSentences: (state.usedSentences || []).slice(-80),
           daysPracticed: state.daysPracticed
         }));
       } catch (e) {}
@@ -3059,6 +3133,8 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
           state.customTopic = parsed.customTopic || "";
           state.teacherSheetUrl = parsed.teacherSheetUrl || DEFAULT_TEACHER_SHEET_URL;
           state.lastDailyDate = parsed.lastDailyDate || "";
+          state.todayRound = parsed.todayRound || 1;
+          state.usedSentences = Array.isArray(parsed.usedSentences) ? parsed.usedSentences : [];
           state.daysPracticed = parsed.daysPracticed || 1;
           state.weakWords = parsed.weakWords || {};
           state.results = parsed.results || {};
@@ -3188,6 +3264,7 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
         else if (action === "next-sentence") selectSentence(state.currentIndex + 1, true);
         else if (action === "open-report") openReportModal();
         else if (action === "open-settings") openSettingsModal();
+        else if (action === "next-fresh-set") { closeReportModal(); generateNewDailyTenSentences(false); }
         else if (action === "apply-custom-report") {
           const fromEl = document.getElementById("reportFromDate");
           const toEl = document.getElementById("reportToDate");
@@ -3330,6 +3407,7 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
         state.daysPracticed = Math.max((state.daysPracticed || 1) + 1, getSavedPracticeDates().length + 1);
         state.results = {};
         state.currentIndex = 0;
+        state.todayRound = 1;
         state.lastDailyDate = todayStr;
         saveProgress();
         updateAiModeUI();
@@ -3349,6 +3427,17 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
 
       if (state.packKey === "today" && savedToday && savedToday.date === todayStr && savedToday.sentences?.length) {
         state.sentences = savedToday.sentences;
+        if (savedToday.round) state.todayRound = savedToday.round;
+        // If the student already practiced 1 or more sentences in an earlier session today and reopens the app later (e.g. 11 AM / 12 PM), auto-load 10 brand-new different sentences!
+        if (Object.keys(state.results || {}).length > 0) {
+          archiveUnsavedResultsToDate(todayStr);
+          els.dayPackSelect.value = "today";
+          updateAiModeUI();
+          updateStudentNameUI();
+          if (!state.studentName) openStudentNameModal(false);
+          generateNewDailyTenSentences(false);
+          return;
+        }
       } else if (DAILY_PACKS[state.packKey]) {
         state.sentences = DAILY_PACKS[state.packKey].sentences;
       } else {
