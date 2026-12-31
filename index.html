@@ -1442,7 +1442,7 @@
       }
     }
 
-    const GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-2.0-flash"];
+    const GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash"];
 
     function hasAiAccess() {
       return Boolean((state.geminiApiKey && state.geminiApiKey.trim()) || (DEFAULT_TEACHER_SHEET_URL && DEFAULT_TEACHER_SHEET_URL.trim()));
@@ -1515,8 +1515,24 @@
         if (resp.status === 403) {
           throw new Error("API Key को अनुमति नहीं है (403: " + apiMsg + ")।");
         }
-        // For 404 (model unavailable) or 429 (quota/rate limit), automatically try next model
-        if (resp.status === 404 || resp.status === 429 || resp.status >= 500) {
+        // For transient 429/500/503, pause briefly and retry once on the same model before falling back
+        if (resp.status === 429 || resp.status >= 500) {
+          await new Promise(r => setTimeout(r, 1400));
+          try {
+            const retryResp = await fetch(url, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(body)
+            });
+            const retryData = await retryResp.json().catch(() => ({}));
+            if (retryResp.ok) {
+              const retryText = retryData.candidates?.[0]?.content?.parts?.[0]?.text || "";
+              if (retryText) return { text: retryText, model };
+            }
+          } catch (e) {}
+          continue;
+        }
+        if (resp.status === 404) {
           continue;
         }
         throw new Error(`API त्रुटि (${resp.status}): ${apiMsg}`);
