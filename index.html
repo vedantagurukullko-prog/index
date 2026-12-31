@@ -57,42 +57,64 @@
 </head>
 <body class="fixed inset-0 w-full h-[100dvh] flex flex-col overflow-hidden bg-slate-100">
 
-  <!-- Top Header -->
-  <header class="bg-white border-b border-slate-200 px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2 shrink-0 shadow-sm z-10">
-    <div class="flex items-center gap-2.5 min-w-0">
-      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-500 flex items-center justify-center text-white shadow-sm shrink-0">
-        <i data-lucide="mic" class="w-5 h-5"></i>
-      </div>
-      <div class="min-w-0">
-        <div class="flex items-center gap-2">
-          <h1 class="text-sm sm:text-base font-bold text-slate-900 truncate">इंग्लिश उच्चारण कोच</h1>
-          <span id="aiModePill" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200 shrink-0">
-            API Key जोड़ें
-          </span>
+  <!-- Top Header (Mobile-Friendly 2-Row on Phone, Single-Row on Desktop) -->
+  <header class="bg-white border-b border-slate-200 px-3 sm:px-5 py-2 shrink-0 shadow-sm z-10 space-y-2 sm:space-y-0 sm:flex sm:items-center sm:justify-between sm:gap-2">
+    <div class="flex items-center justify-between gap-2 min-w-0">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-500 flex items-center justify-center text-white shadow-sm shrink-0">
+          <i data-lucide="mic" class="w-4 h-4 sm:w-5 sm:h-5"></i>
         </div>
-        <p id="dailyDateSubtitle" class="text-xs text-slate-500 truncate">प्रतिदिन 10 नए वाक्य • सीधे ऑडियो सुनकर उच्चारण जाँच</p>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-sm sm:text-base font-bold text-slate-900 truncate">इंग्लिश उच्चारण कोच</h1>
+            <span id="aiModePill" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+              ✨ AI चालू
+            </span>
+          </div>
+          <p id="dailyDateSubtitle" class="text-[11px] sm:text-xs text-slate-500 truncate">प्रतिदिन 10 नए वाक्य • सीधे ऑडियो जाँच</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1 sm:hidden shrink-0">
+        <button id="btnStudentNameChipMobile" type="button" data-action="open-name-modal" title="विद्यार्थी का नाम बदलें" class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-xs font-bold max-w-[105px]">
+          <i data-lucide="user" class="w-3.5 h-3.5 text-amber-600 shrink-0"></i>
+          <span id="studentNameChipLabelMobile" class="truncate">नाम लिखें</span>
+        </button>
+        <button type="button" data-action="open-about" title="ऐप के बारे में और उपयोग विधि" class="p-1.5 rounded-lg text-indigo-700 bg-indigo-50 hover:bg-indigo-100">
+          <i data-lucide="info" class="w-4 h-4"></i>
+        </button>
+        <button type="button" data-action="open-settings" title="सेटिंग्स" class="p-1.5 rounded-lg text-slate-600 hover:bg-indigo-50">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+        </button>
       </div>
     </div>
 
-    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-      <button id="btnStudentNameChip" type="button" title="विद्यार्थी का नाम बदलें" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-xs font-bold transition max-w-[125px] sm:max-w-[160px]">
+    <div class="flex items-center justify-between sm:justify-end gap-1.5 sm:gap-2 shrink-0">
+      <button id="btnStudentNameChip" type="button" title="विद्यार्थी का नाम बदलें" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-xs font-bold transition max-w-[150px]">
         <i data-lucide="user" class="w-3.5 h-3.5 text-amber-600 shrink-0"></i>
         <span id="studentNameChipLabel" class="truncate">नाम लिखें</span>
       </button>
-      <button id="btnNewDailySet" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs sm:text-sm font-semibold transition">
-        <i data-lucide="sparkles" class="w-4 h-4 text-emerald-600"></i>
-        <span class="hidden sm:inline">नए 10 वाक्य</span>
-        <span class="sm:hidden">नए 10</span>
+      <button id="btnNewDailySet" type="button" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-xs sm:text-sm font-bold transition">
+        <i data-lucide="shuffle" class="w-3.5 h-3.5 text-amber-700 shrink-0"></i>
+        <span>सेट बदलें</span>
       </button>
-      <button id="btnReport" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs sm:text-sm font-semibold transition">
-        <i data-lucide="bar-chart-2" class="w-4 h-4"></i>
-        <span class="hidden md:inline">लेवल रिपोर्ट</span>
-        <span id="headerScoreBadge" class="px-1.5 py-0.5 text-[11px] rounded-full bg-indigo-600 text-white">0/10</span>
+      <button id="btnSubmitSession" type="button" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-xs transition">
+        <i data-lucide="check-circle-2" class="w-3.5 h-3.5 shrink-0"></i>
+        <span>सबमिट करें</span>
       </button>
-      <button id="btnSettings" type="button" title="Gemini API Key सेटिंग्स" class="p-2 rounded-lg text-slate-600 hover:text-indigo-700 hover:bg-indigo-50 transition">
+      <button id="btnReport" type="button" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-xs sm:text-sm font-bold transition">
+        <i data-lucide="bar-chart-2" class="w-3.5 h-3.5 shrink-0"></i>
+        <span>रिपोर्ट</span>
+        <span id="headerScoreBadge" class="px-1.5 py-0.5 text-[10px] rounded-full bg-indigo-600 text-white">0/10</span>
+      </button>
+      <button id="btnAboutApp" type="button" title="ऐप के बारे में और उपयोग विधि" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 border border-slate-200 text-slate-700 hover:text-indigo-700 text-xs font-bold transition">
+        <i data-lucide="info" class="w-3.5 h-3.5"></i>
+        <span>About</span>
+      </button>
+      <button id="btnSettings" type="button" title="सेटिंग्स" class="hidden sm:inline-flex p-2 rounded-lg text-slate-600 hover:text-indigo-700 hover:bg-indigo-50 transition">
         <i data-lucide="settings" class="w-4 h-4"></i>
       </button>
-      <button id="btnReset" type="button" title="आज का अभ्यास रीसेट करें" class="p-2 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition">
+      <button id="btnReset" type="button" title="अभ्यास रीसेट करें" class="p-1.5 sm:p-2 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition shrink-0">
         <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
       </button>
     </div>
@@ -330,6 +352,133 @@
     </div>
   </div>
 
+  <!-- About App & How to Use Modal -->
+  <div id="aboutModal" class="fixed inset-0 bg-slate-900/55 backdrop-blur-xs hidden items-center justify-center p-3 sm:p-5 z-50">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-gradient-to-r from-indigo-700 to-blue-600 text-white">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+            <i data-lucide="book-open" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 class="text-base sm:text-lg font-bold">ऐप के बारे में (About App) और उपयोग विधि</h2>
+            <p class="text-xs text-indigo-100">इंग्लिश उच्चारण कोच को सही तरीके से उपयोग करने की पूरी जानकारी</p>
+          </div>
+        </div>
+        <button id="btnCloseAbout" type="button" class="p-1.5 rounded-lg hover:bg-white/20 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-5 text-xs sm:text-sm text-slate-700 leading-relaxed">
+
+        <!-- Section 1: What is this App -->
+        <div class="p-4 rounded-xl bg-indigo-50/80 border border-indigo-200 space-y-1.5">
+          <h3 class="text-sm sm:text-base font-extrabold text-indigo-950 flex items-center gap-1.5">
+            <i data-lucide="sparkles" class="w-4 h-4 text-indigo-600"></i>
+            <span>यह ऐप क्या है?</span>
+          </h3>
+          <p class="text-indigo-900">
+            <b>इंग्लिश उच्चारण कोच</b> हिंदी-माध्यम के विद्यार्थियों के लिए बनाया गया एक स्मार्ट AI ऑडियो अभ्यास ऐप है। यह आपकी <b>असली आवाज़</b> सुनकर तुरंत बताता है कि आपने कौन से इंग्लिश शब्द सही बोले, किन शब्दों में सुधार की ज़रूरत है, और आपका सही उच्चारण क्या होना चाहिए।
+          </p>
+        </div>
+
+        <!-- Section 2: Step-by-Step How to Use -->
+        <div class="space-y-2.5">
+          <h3 class="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-1.5">
+            <i data-lucide="list-checks" class="w-4 h-4 text-emerald-600"></i>
+            <span>इस ऐप का उपयोग कैसे करें? (आसान चरण)</span>
+          </h3>
+          <ol class="space-y-2">
+            <li class="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+              <span class="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">1</span>
+              <div><b>अपना नाम लिखें:</b> पहली बार ऐप खोलने पर अपना पूरा नाम सेव करें। ऊपर <span class="font-bold text-amber-800">👤 नाम</span> पर क्लिक करके नाम कभी भी बदला जा सकता है।</div>
+            </li>
+            <li class="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+              <span class="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">2</span>
+              <div><b>पहले वाक्य सुनें:</b> <b>‘पूरा वाक्य सुनें’</b> या <b>‘धीरे सुनें’</b> दबाकर सही उच्चारण ध्यान से सुनें। नीले रंग के खास शब्दों पर क्लिक करके उनका अलग उच्चारण भी सुन सकते हैं।</div>
+            </li>
+            <li class="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+              <span class="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">3</span>
+              <div><b>माइक दबाकर बोलें:</b> नीचे <b>‘माइक दबाकर बोलें’</b> बटन दबाएँ, वाक्य साफ़ आवाज़ में बोलें और बोलने के बाद <b>‘रुकें’</b> दबाएँ।</div>
+            </li>
+            <li class="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+              <span class="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">4</span>
+              <div><b>सुधार देखें और दोबारा जाँचें:</b> सही शब्द <span class="text-emerald-700 font-bold">हरे रंग</span> में और गलत शब्द <span class="text-rose-700 font-bold">लाल रंग</span> में हिंदी टिप्स के साथ दिखेंगे। आप <b>‘दोबारा बोलें’</b> या <b>‘दोबारा जाँचें (Recheck)’</b> से फिर से प्रयास कर सकते हैं।</div>
+            </li>
+            <li class="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+              <span class="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">5</span>
+              <div><b>सबमिट करें और इमेज रिपोर्ट लें:</b> चाहे आपने 2–3 वाक्य किए हों या पूरे 10, ऊपर <b>‘सबमिट करें’</b> दबाने पर आपका अभ्यास सेव हो जाता है और आपका <b>PNG इमेज रिपोर्ट कार्ड</b> खुल जाता है, जिसे डाउनलोड या WhatsApp पर शेयर कर सकते हैं।</div>
+            </li>
+          </ol>
+        </div>
+
+        <!-- Section 3: Practice Set Dropdown Explained (All 6 options from screenshot) -->
+        <div class="space-y-2.5">
+          <h3 class="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-1.5">
+            <i data-lucide="layers" class="w-4 h-4 text-indigo-600"></i>
+            <span>अभ्यास सेट ड्रॉपडाउन के सभी विकल्पों का अर्थ</span>
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div class="p-3 rounded-xl bg-blue-50/70 border border-blue-200">
+              <p class="font-bold text-blue-950">📅 आज का ऑटो दैनिक सेट</p>
+              <p class="text-xs text-blue-900 mt-1">हर नए दिन (और उसी दिन दोबारा ऐप खोलने पर) आपके कमज़ोर शब्दों के अनुसार 10 बिल्कुल नए वाक्य अपने आप बनते हैं।</p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <p class="font-bold text-slate-900">दिन 1: मूल जाँच (10 वाक्य)</p>
+              <p class="text-xs text-slate-600 mt-1">शुरुआती लेवल जांचने के लिए 10 मूल वाक्य—जिनसे V/W, S/SH और साइलेंट अक्षरों की पहचान होती है।</p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <p class="font-bold text-slate-900">दिन 2: S/SH और V/W अभ्यास</p>
+              <p class="text-xs text-slate-600 mt-1">‘स’ बनाम ‘श’ (sun/shines, shop/sell) और ‘V’ बनाम ‘W’ (village/very बनाम water/walk) के सही उच्चारण का विशेष अभ्यास।</p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <p class="font-bold text-slate-900">दिन 3: साइलेंट अक्षर विशेष</p>
+              <p class="text-xs text-slate-600 mt-1">ऐसे शब्दों का अभ्यास जिनमें कुछ अक्षर लिखे जाते हैं पर बोले नहीं जाते—जैसे <i>walk, listen, honest, know, hour, write</i>।</p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <p class="font-bold text-slate-900">दिन 4: घर और बाज़ार बातचीत</p>
+              <p class="text-xs text-slate-600 mt-1">घर, परिवार, दुकान और रोज़मर्रा के कामकाज में बोले जाने वाले आसान और उपयोगी इंग्लिश वाक्य।</p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <p class="font-bold text-slate-900">दिन 5: स्कूल, नौकरी व आत्मविश्वास</p>
+              <p class="text-xs text-slate-600 mt-1">स्कूल, पढ़ाई, इंटरव्यू और आत्मविश्वास के साथ साफ़ इंग्लिश बोलने के लिए तैयार किए गए 10 विशेष वाक्य।</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 4: Key Buttons Explained -->
+        <div class="space-y-2">
+          <h3 class="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-1.5">
+            <i data-lucide="mouse-pointer-click" class="w-4 h-4 text-amber-600"></i>
+            <span>मुख्य बटनों का काम</span>
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+            <div class="p-2.5 rounded-lg bg-amber-50/70 border border-amber-200">
+              <b>🔀 सेट बदलें:</b> अगर मौजूदा 10 वाक्य पसंद न आएँ या उसी दिन नया राउंड करना हो, तो तुरंत 10 बिल्कुल नए वाक्य पाएँ।
+            </div>
+            <div class="p-2.5 rounded-lg bg-emerald-50/70 border border-emerald-200">
+              <b>✅ सबमिट करें:</b> 2–3 वाक्य या पूरे 10 वाक्य करने के बाद अभ्यास सेव कर अपनी इमेज रिपोर्ट देखने के लिए।
+            </div>
+            <div class="p-2.5 rounded-lg bg-indigo-50/70 border border-indigo-200">
+              <b>📊 रिपोर्ट:</b> आज, कल (पिछला दिन), पिछले 7 दिन या किसी भी तारीख का PNG रिपोर्ट कार्ड देखने व डाउनलोड करने के लिए।
+            </div>
+            <div class="p-2.5 rounded-lg bg-slate-100 border border-slate-200">
+              <b>सामान्य (0.9x) / धीरे (0.7x):</b> इंग्लिश वाक्य सुनने की गति को धीमा या सामान्य करने के लिए।
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex justify-end">
+        <button id="btnCloseAboutBottom" type="button" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold transition">
+          समझ गया, अभ्यास शुरू करें →
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Student Name Prompt Modal (Auto-shows on first visit if name is empty) -->
   <div id="studentNameModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
     <form id="studentNameForm" class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden">
@@ -349,9 +498,13 @@
       </div>
       <div class="p-5 space-y-4">
         <div class="space-y-1.5">
-          <label for="welcomeStudentNameInput" class="block text-sm font-bold text-slate-800">कृपया अपना पूरा नाम लिखें:</label>
+          <label for="welcomeStudentNameInput" class="block text-sm font-bold text-slate-800">विद्यार्थी का पूरा नाम लिखें:</label>
           <input id="welcomeStudentNameInput" type="text" required autocomplete="name" placeholder="जैसे: राहुल शर्मा / अनन्या..." class="w-full text-base px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-          <p class="text-xs text-slate-500">एक बार नाम सेव करने के बाद रोज़ दोबारा नहीं डालना पड़ेगा। ज़रूरत पड़ने पर ऊपर अपने नाम पर क्लिक करके बदल भी सकते हैं।</p>
+          <p class="text-xs text-slate-500">नाम इस ब्राउज़र में स्थायी रूप से सेव हो जाएगा (बार-बार नहीं डालना पड़ेगा)। यदि इसी फ़ोन पर कोई दूसरा विद्यार्थी अभ्यास करना चाहे, तो ऊपर नाम पर क्लिक करके बदल सकता है।</p>
+        </div>
+        <div id="recentStudentsBox" class="hidden space-y-1.5">
+          <p class="text-xs font-bold text-slate-600">अन्य विद्यार्थी (1 क्लिक में बदलें):</p>
+          <div id="recentStudentsList" class="flex flex-wrap gap-1.5"></div>
         </div>
         <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm transition">
           नाम सेव करें और अभ्यास शुरू करें →
@@ -1066,6 +1219,8 @@
       btnNextSentence: document.getElementById("btnNextSentence"),
       btnSpeedToggle: document.getElementById("btnSpeedToggle"),
       btnNewDailySet: document.getElementById("btnNewDailySet"),
+      btnSubmitSession: document.getElementById("btnSubmitSession"),
+      studentNameChipLabelMobile: document.getElementById("studentNameChipLabelMobile"),
       btnReport: document.getElementById("btnReport"),
       headerScoreBadge: document.getElementById("headerScoreBadge"),
       btnSettings: document.getElementById("btnSettings"),
@@ -1099,6 +1254,12 @@
       studentNameForm: document.getElementById("studentNameForm"),
       welcomeStudentNameInput: document.getElementById("welcomeStudentNameInput"),
       btnCloseNameModal: document.getElementById("btnCloseNameModal"),
+      recentStudentsBox: document.getElementById("recentStudentsBox"),
+      recentStudentsList: document.getElementById("recentStudentsList"),
+      btnAboutApp: document.getElementById("btnAboutApp"),
+      aboutModal: document.getElementById("aboutModal"),
+      btnCloseAbout: document.getElementById("btnCloseAbout"),
+      btnCloseAboutBottom: document.getElementById("btnCloseAboutBottom"),
       toast: document.getElementById("toast")
     };
 
@@ -1283,8 +1444,38 @@
 
     const GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-2.0-flash"];
 
+    function hasAiAccess() {
+      return Boolean((state.geminiApiKey && state.geminiApiKey.trim()) || (DEFAULT_TEACHER_SHEET_URL && DEFAULT_TEACHER_SHEET_URL.trim()));
+    }
+
     async function callGeminiWithFallback(apiKey, parts, expectJson = true) {
       const cleanKey = String(apiKey || "").trim();
+      const proxyUrl = (DEFAULT_TEACHER_SHEET_URL || "").trim();
+
+      // If no personal key is entered in the student's browser, use the teacher's private Apps Script AI Proxy!
+      if (!cleanKey && proxyUrl) {
+        let resp;
+        try {
+          resp = await fetch(proxyUrl, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({
+              action: "gemini_proxy",
+              models: GEMINI_MODELS,
+              parts,
+              expectJson
+            })
+          });
+        } catch (netErr) {
+          throw new Error("इंटरनेट या सर्वर कनेक्शन त्रुटि: " + (netErr.message || "Failed to fetch"));
+        }
+        const data = await resp.json().catch(() => ({}));
+        if (data && data.status === "ok" && data.text) {
+          return { text: data.text, model: data.model || "server-ai" };
+        }
+        throw new Error(data && data.message ? data.message : "टीचर सर्वर पर Gemini API Key सेट नहीं है।");
+      }
+
       if (!cleanKey) throw new Error("API Key खाली है। कृपया सेटिंग्स में Gemini API Key डालें।");
       let lastError = "अज्ञात त्रुटि";
 
@@ -1339,7 +1530,7 @@
 
     function updateAiModeUI() {
       const todayLabel = getHindiTodayLabel();
-      if (state.geminiApiKey) {
+      if (hasAiAccess()) {
         els.aiModePill.textContent = "✨ AI ऑडियो चालू";
         els.aiModePill.className = "hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0";
         els.apiSetupBanner.classList.add("hidden");
@@ -1388,7 +1579,7 @@
       // Advance round counter if starting another round on the same day
       const nextRound = isSameDayNextRound ? ((state.todayRound || 1) + 1) : 1;
 
-      if (state.geminiApiKey) {
+      if (hasAiAccess()) {
         state.isGenerating = true;
         els.btnNewDailySet.disabled = true;
         const greeting = state.studentName ? `${escapeHtml(state.studentName)}, ` : "";
@@ -1742,7 +1933,7 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
       const introBanner = isIntro
         ? `<div class="pb-2 mb-2 border-b border-slate-100">
              <p class="font-bold text-indigo-700 text-base">नमस्ते${greetingName}! आइए आज के 10 वाक्यों का अभ्यास शुरू करें।</p>
-             <p class="text-slate-600 text-xs sm:text-sm mt-1">पहले वाक्य को <b>'पूरा वाक्य सुनें'</b> से सुनें, फिर नीचे <b>'माइक दबाकर बोलें'</b>। ${state.geminiApiKey ? "मैं आपकी <b>असली आवाज़ सुनकर</b> तुरंत उच्चारण जाँचूँगा।" : "असली ऑडियो जाँच के लिए ऊपर <b>'अभी Key सेव करें'</b> पर एक बार अपनी Gemini API Key जोड़ दें।"}</p>
+             <p class="text-slate-600 text-xs sm:text-sm mt-1">पहले वाक्य को <b>'पूरा वाक्य सुनें'</b> से सुनें, फिर नीचे <b>'माइक दबाकर बोलें'</b>। ${hasAiAccess() ? "मैं आपकी <b>असली आवाज़ सुनकर</b> तुरंत उच्चारण जाँचूँगा।" : "असली ऑडियो जाँच के लिए ऊपर <b>'अभी Key सेव करें'</b> पर एक बार अपनी Gemini API Key जोड़ दें।"}</p>
            </div>`
         : "";
 
@@ -1801,6 +1992,10 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
             const set = new Set([...(merged[dateKey].goodWords || []), ...entry.goodWords]);
             merged[dateKey].goodWords = Array.from(set).slice(0, 12);
           }
+          if (Array.isArray(entry.skippedSentences)) {
+            const sSet = new Set([...(merged[dateKey].skippedSentences || []), ...entry.skippedSentences]);
+            merged[dateKey].skippedSentences = Array.from(sSet);
+          }
         });
       });
       return merged;
@@ -1817,29 +2012,52 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
     }
 
     function archiveUnsavedResultsToDate(dateKey) {
-      if (!dateKey || !state.results || Object.keys(state.results).length === 0) return;
+      if (!dateKey || !state.results || Object.keys(state.results).length === 0) return [];
       if (!state.historyByDate[dateKey]) {
         state.historyByDate[dateKey] = { date: dateKey, results: {}, weakWords: {}, goodWords: [] };
       }
       const dayEntry = state.historyByDate[dateKey];
       if (!dayEntry.results) dayEntry.results = {};
       if (!dayEntry.weakWords) dayEntry.weakWords = {};
+      if (!Array.isArray(dayEntry.goodWords)) dayEntry.goodWords = [];
+
       const roundPrefix = state.packKey === "today" ? `r${state.todayRound || 1}` : state.packKey;
+      const newlySubmitted = [];
+
       Object.entries(state.results).forEach(([id, r]) => {
+        if (!r || r.submitted) return;
         const keyedId = `${roundPrefix}_${id}`;
-        if (!dayEntry.results[keyedId] && !dayEntry.results[id]) {
-          dayEntry.results[keyedId] = {
-            accuracy: r.accuracy || 0,
-            missedCount: r.missedCount || 0
+        dayEntry.results[keyedId] = {
+          accuracy: r.accuracy || 0,
+          text: r.text || "",
+          missedCount: r.missedCount || 0,
+          round: state.todayRound || 1,
+          timestamp: Date.now()
+        };
+        (r.goodDetails || []).forEach(gw => {
+          if (!dayEntry.goodWords.includes(gw)) dayEntry.goodWords.push(gw);
+        });
+        (r.missedDetails || []).forEach(mw => {
+          if (!mw || !mw.word) return;
+          dayEntry.weakWords[mw.word] = {
+            word: mw.word,
+            hindi: mw.hindi || "",
+            rule: mw.rule || "इस शब्द को धीरे और साफ़ बोलने का अभ्यास करें।",
+            type: mw.type || "basic",
+            count: (dayEntry.weakWords[mw.word]?.count || 0) + 1
           };
-        }
+        });
+        r.submitted = true;
+        newlySubmitted.push({
+          text: r.text || "",
+          accuracy: r.accuracy || 0,
+          weakWords: (r.missedDetails || []).map(w => w.hindi ? `${w.word} (${w.hindi})` : w.word).join(", ") || "None"
+        });
       });
-      Object.entries(state.weakWords || {}).forEach(([k, w]) => {
-        if (!dayEntry.weakWords[k]) {
-          dayEntry.weakWords[k] = { ...w };
-        }
-      });
+
+      dayEntry.goodWords = dayEntry.goodWords.slice(0, 12);
       savePermanentHistory();
+      return newlySubmitted;
     }
 
     function getActiveSheetUrl() {
@@ -1862,16 +2080,23 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
         return false;
       }
 
+      const info = (sentenceObj && typeof sentenceObj === "object" && !Array.isArray(sentenceObj)) ? sentenceObj : {};
+      const daySkipped = Array.isArray(info.skippedSentences)
+        ? info.skippedSentences
+        : ((state.historyByDate[dateKey] && Array.isArray(state.historyByDate[dateKey].skippedSentences)) ? state.historyByDate[dateKey].skippedSentences : []);
       const payload = {
         date: dateKey,
         studentName: state.studentName || "Anonymous Student",
         sentencesDone: daySummary.count,
-        avgAccuracy: daySummary.avgAcc || (evalRes ? evalRes.accuracy : 0),
+        avgAccuracy: daySummary.avgAcc || 0,
         starSentences: daySummary.perfectSentences || 0,
         level: daySummary.levelTitle || "Beginner",
-        weakWords: (daySummary.weakList || []).slice(0, 10).map(w => w.hindi ? `${w.word} (${w.hindi})` : w.word).join(", ") || "None",
-        lastSentence: sentenceObj ? sentenceObj.text : "",
-        lastSentenceAccuracy: evalRes ? evalRes.accuracy : ""
+        weakWords: (daySummary.weakList || []).slice(0, 10).map(w => w.hindi ? `${w.word} (${w.hindi})` : w.word).join(", ") || "कोई सुधार योग्य शब्द नहीं",
+        lastSentence: info.text || "",
+        lastSentenceAccuracy: typeof info.accuracy === "number" ? info.accuracy : "",
+        lastSentenceWeakWords: info.sentenceWeakWords || "",
+        skippedSentences: daySkipped.join(" | "),
+        submissionStatus: info.submissionStatus || "In Progress"
       };
 
       try {
@@ -1945,17 +2170,31 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
         };
       });
       savePermanentHistory();
-      syncDayToTeacherSheet(today, sentenceObj, evalRes, true);
     }
 
     function sendFeedbackMessage(sentenceObj, evalRes, recordingId = null) {
       const { accuracy, wpm, fluencyLabel, wordResults, missedWords, aiNote, isAiAudioChecked } = evalRes;
 
+      const missedDetails = (missedWords || []).map(w => ({
+        word: w.norm || (w.raw || "").toLowerCase().replace(/[^a-z']/g, ""),
+        hindi: w.tip ? w.tip.hindi : "",
+        rule: w.tip ? w.tip.rule : "इस शब्द को धीरे और साफ़ बोलने का अभ्यास करें।",
+        type: w.tip ? (w.tip.type || "basic") : "basic"
+      })).filter(x => x.word);
+
+      const goodDetails = (wordResults || [])
+        .filter(w => w.correct && w.tip && w.norm)
+        .map(w => w.norm);
+
       state.results[sentenceObj.id] = {
         accuracy, wpm, fluencyLabel,
+        text: sentenceObj.text,
         missedCount: missedWords.length,
+        missedDetails,
+        goodDetails,
         focusMissed: evalRes.focusMissed.map(w => w.norm),
-        spokenText: evalRes.spokenText
+        spokenText: evalRes.spokenText,
+        submitted: false
       };
 
       missedWords.forEach(w => {
@@ -1975,7 +2214,67 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
         }
       });
 
-      recordDailyHistory(sentenceObj, evalRes);
+      // Track practiced sentence so future rounds do not repeat it
+      if (sentenceObj && sentenceObj.text) {
+        const normTxt = String(sentenceObj.text).trim().toLowerCase();
+        if (!Array.isArray(state.usedSentences)) state.usedSentences = [];
+        if (!state.usedSentences.includes(normTxt)) {
+          state.usedSentences.push(normTxt);
+          if (state.usedSentences.length > 100) state.usedSentences = state.usedSentences.slice(-100);
+        }
+      }
+
+      // Auto-save this evaluated sentence into today's permanent history and sync cleanly (upserts on Recheck!)
+      const todayStr = getTodayDateString();
+      if (!state.historyByDate[todayStr]) {
+        state.historyByDate[todayStr] = { date: todayStr, results: {}, weakWords: {}, goodWords: [], skippedSentences: [] };
+      }
+      const dayEntry = state.historyByDate[todayStr];
+      if (!dayEntry.results) dayEntry.results = {};
+      if (!dayEntry.weakWords) dayEntry.weakWords = {};
+      if (!Array.isArray(dayEntry.goodWords)) dayEntry.goodWords = [];
+      if (!Array.isArray(dayEntry.skippedSentences)) dayEntry.skippedSentences = [];
+
+      const roundPrefix = state.packKey === "today" ? `r${state.todayRound || 1}` : state.packKey;
+      const resultKey = `${roundPrefix}_${sentenceObj.id}`;
+      const thisSentenceWeakStr = missedDetails.length > 0
+        ? missedDetails.map(w => w.hindi ? `${w.word} (${w.hindi})` : w.word).join(", ")
+        : "कोई सुधार योग्य शब्द नहीं — पूरा वाक्य सही बोला गया ✅";
+
+      dayEntry.results[resultKey] = {
+        accuracy,
+        text: sentenceObj.text,
+        missedCount: missedDetails.length,
+        sentenceWeakWords: thisSentenceWeakStr,
+        round: state.todayRound || 1,
+        timestamp: Date.now()
+      };
+      // Remove from skippedSentences if the student later practiced it
+      dayEntry.skippedSentences = dayEntry.skippedSentences.filter(t => t !== sentenceObj.text);
+
+      goodDetails.forEach(gw => {
+        if (!dayEntry.goodWords.includes(gw)) dayEntry.goodWords.push(gw);
+      });
+      dayEntry.goodWords = dayEntry.goodWords.slice(0, 12);
+
+      missedDetails.forEach(mw => {
+        dayEntry.weakWords[mw.word] = {
+          word: mw.word,
+          hindi: mw.hindi || "",
+          rule: mw.rule || "इस शब्द को धीरे और साफ़ बोलने का अभ्यास करें।",
+          type: mw.type || "basic",
+          count: (dayEntry.weakWords[mw.word]?.count || 0) + 1
+        };
+      });
+
+      savePermanentHistory();
+      syncDayToTeacherSheet(todayStr, {
+        text: sentenceObj.text,
+        accuracy,
+        sentenceWeakWords: thisSentenceWeakStr,
+        skippedSentences: dayEntry.skippedSentences || [],
+        submissionStatus: "In Progress"
+      }, null, true);
       renderStepper();
       updateHeaderScore();
       saveProgress();
@@ -2071,6 +2370,10 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
         : `<button type="button" data-action="next-sentence" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">
              <span>अगला वाक्य (${sentenceObj.id + 1}/${state.sentences.length})</span>
              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+           </button>
+           <button type="button" data-action="submit-session" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold transition">
+             <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+             <span>सबमिट करें</span>
            </button>`;
 
       const html = `
@@ -2169,7 +2472,7 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
           mr.start(250);
         } catch (err) {
           state.mediaRecorder = null;
-          if (state.geminiApiKey || !SpeechRecognitionAPI) {
+          if (hasAiAccess() || !SpeechRecognitionAPI) {
             showToast("माइक की अनुमति नहीं मिली। कृपया ब्राउज़र में माइक Allow करें।");
             stopRecording(false);
             return;
@@ -2178,7 +2481,7 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
       }
 
       // 2) Run browser SpeechRecognition ONLY when Gemini API key is NOT set (or for live captions)
-      if (!state.geminiApiKey && SpeechRecognitionAPI) {
+      if (!hasAiAccess() && SpeechRecognitionAPI) {
         try {
           const recognition = new SpeechRecognitionAPI();
           state.recognition = recognition;
@@ -2207,7 +2510,7 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
           };
 
           recognition.onend = () => {
-            if (state.isRecording && !state.geminiApiKey) {
+            if (state.isRecording && !hasAiAccess()) {
               stopRecording(true);
             }
           };
@@ -2267,7 +2570,7 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
       }
       const { sentenceObj, audioBlob, spoken, durationSec } = rec;
 
-      if (state.geminiApiKey && audioBlob && audioBlob.size > 600) {
+      if (hasAiAccess() && audioBlob && audioBlob.size > 600) {
         const loadingBubble = appendBotMessage(`<p class="text-xs sm:text-sm text-indigo-700 font-semibold flex items-center gap-2"><i data-lucide="headphones" class="w-4 h-4"></i> ${isRecheck ? "इसी ऑडियो की दोबारा AI जाँच हो रही है..." : "AI आपकी असली आवाज़ सुनकर उच्चारण जाँच रहा है..."}</p>`);
         try {
           const aiRes = await evaluateAudioWithGemini(sentenceObj, audioBlob, spoken, durationSec);
@@ -2321,7 +2624,7 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
         state.recordings[recId] = { sentenceObj, audioBlob, audioUrl, spoken, durationSec };
       }
 
-      appendUserMessage(state.geminiApiKey ? "" : spoken, audioUrl, recId);
+      appendUserMessage(hasAiAccess() ? "" : spoken, audioUrl, recId);
       if (recId) {
         await runAudioEvaluation(recId, false);
       } else {
@@ -2334,10 +2637,10 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
       if (recording) {
         els.liveTranscriptBox.classList.remove("hidden");
         els.liveTranscriptBox.classList.add("flex");
-        els.recordingStatusTitle.textContent = state.geminiApiKey
+        els.recordingStatusTitle.textContent = hasAiAccess()
           ? "असली ऑडियो रिकॉर्ड हो रहा है..."
           : "ब्राउज़र वॉइस सुन रहा है...";
-        els.liveTranscriptText.textContent = state.geminiApiKey
+        els.liveTranscriptText.textContent = hasAiAccess()
           ? "पूरा वाक्य साफ़ बोलें और फिर 'रोकें और जाँचें' दबाएँ"
           : "बोलना शुरू करें...";
         els.btnMic.classList.remove("bg-indigo-600", "hover:bg-indigo-700");
@@ -2444,9 +2747,7 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
 
     function computeFilteredReport(fromDate, toDate, skipArchive = false) {
       const today = getTodayDateString();
-      if (!skipArchive && Object.keys(state.results || {}).length > 0) {
-        archiveUnsavedResultsToDate(state.lastDailyDate || today);
-      }
+      // Reports show ONLY officially submitted practice saved in historyByDate
 
       const matchingDates = getSavedPracticeDates()
         .filter(d => (!fromDate || d >= fromDate) && (!toDate || d <= toDate));
@@ -2456,6 +2757,7 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
       let perfectSentences = 0;
       const mergedWeak = {};
       const mergedGood = new Set();
+      const mergedSkipped = new Set();
       const dayRows = [];
 
       matchingDates.forEach(dateKey => {
@@ -2472,6 +2774,7 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
           else mergedWeak[k].count = (mergedWeak[k].count || 1) + (w.count || 1);
         });
         (entry.goodWords || []).forEach(gw => mergedGood.add(gw));
+        (entry.skippedSentences || []).forEach(sk => mergedSkipped.add(sk));
       });
 
       if (totalSentences === 0) {
@@ -2529,7 +2832,8 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
         bannerEnd,
         dayRows,
         weakList,
-        goodWords: Array.from(mergedGood).slice(0, 8)
+        goodWords: Array.from(mergedGood).slice(0, 8),
+        skippedSentences: Array.from(mergedSkipped)
       };
     }
 
@@ -2932,8 +3236,8 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
             <div class="w-12 h-12 mx-auto rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center">
               <i data-lucide="calendar-x" class="w-6 h-6"></i>
             </div>
-            <h3 class="text-sm sm:text-base font-bold text-slate-800">चुनी हुई तारीख में कोई अभ्यास रिकॉर्ड नहीं मिला</h3>
-            <p class="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">ऊपर सेव की गई कोई तारीख चुनें या पहले कम से कम 1 वाक्य माइक दबाकर बोलें।</p>
+            <h3 class="text-sm sm:text-base font-bold text-slate-800">चुनी हुई तारीख में कोई सबमिट की गई रिपोर्ट नहीं मिली</h3>
+            <p class="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">अभ्यास करने के बाद ऊपर <b>‘✅ सबमिट करें’</b> बटन दबाएँ, तभी आपकी रिपोर्ट तैयार होगी और टीचर को जाएगी।</p>
           </div>
         `;
       } else {
@@ -2960,10 +3264,20 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
              </div>`
           : "";
 
+        const skippedListHtml = (summary.skippedSentences && summary.skippedSentences.length > 0)
+          ? `<div class="p-3.5 rounded-xl bg-rose-50/80 border border-rose-200 space-y-2">
+               <p class="text-xs sm:text-sm font-bold text-rose-900">⏭️ नहीं किए गए वाक्य (${summary.skippedSentences.length} वाक्य अभ्यास में छोड़े गए):</p>
+               <ul class="space-y-1 text-xs text-rose-800 list-disc pl-5">
+                 ${summary.skippedSentences.map(s => `<li>${escapeHtml(s)}</li>`).join("")}
+               </ul>
+             </div>`
+          : "";
+
         bodyHtml = `
           <div class="rounded-2xl overflow-hidden border border-slate-200 shadow-md bg-slate-100">
             <img id="reportCardImg" src="${imgDataUrl}" alt="English Speaking Practice Report Card" class="w-full h-auto block" />
           </div>
+          ${skippedListHtml}
           ${quickAudioChips}
         `;
       }
@@ -2972,14 +3286,58 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
       if (window.lucide) lucide.createIcons({ nodes: [els.reportModal] });
     }
 
+    async function submitCurrentPractice() {
+      const today = getTodayDateString();
+      const doneInSet = Object.keys(state.results || {}).length;
+      const savedToday = state.historyByDate && state.historyByDate[today] && state.historyByDate[today].results
+        ? Object.keys(state.historyByDate[today].results).length
+        : 0;
+
+      if (doneInSet === 0 && savedToday === 0) {
+        showToast("सबमिट करने के लिए पहले कम से कम 1 वाक्य माइक दबाकर बोलें।");
+        return;
+      }
+
+      // Mark all practiced sentences in this set as submitted and record any unattempted (skipped) sentences!
+      const skippedInSet = (state.sentences || [])
+        .filter(s => !state.results[s.id])
+        .map(s => s.text);
+
+      Object.values(state.results || {}).forEach(r => { if (r) r.submitted = true; });
+
+      if (!state.historyByDate[today]) {
+        state.historyByDate[today] = { date: today, results: {}, weakWords: {}, goodWords: [], skippedSentences: [] };
+      }
+      const dayEntry = state.historyByDate[today];
+      dayEntry.skippedSentences = skippedInSet;
+
+      const totalInSet = (state.sentences || []).length || 10;
+      const statusText = skippedInSet.length === 0
+        ? `Submitted (${doneInSet}/${totalInSet} — सभी पूर्ण)`
+        : `Submitted (${doneInSet}/${totalInSet} — ${skippedInSet.length} वाक्य नहीं किए)`;
+
+      savePermanentHistory();
+      saveProgress();
+
+      await syncDayToTeacherSheet(today, {
+        skippedSentences: skippedInSet,
+        submissionStatus: statusText
+      }, null, true);
+
+      if (skippedInSet.length === 0) {
+        showToast(`🎉 शाबाश! सभी ${doneInSet}/${totalInSet} वाक्य सफलतापूर्वक सबमिट हो गए!`);
+      } else {
+        showToast(`✅ अभ्यास सबमिट हो गया (${doneInSet}/${totalInSet} पूर्ण, ${skippedInSet.length} वाक्य नहीं किए)।`);
+      }
+      openReportModal();
+    }
+
     function openReportModal() {
       els.reportModal.classList.remove("hidden");
       els.reportModal.classList.add("flex");
       try {
         const today = getTodayDateString();
-        if (Object.keys(state.results || {}).length > 0) {
-          archiveUnsavedResultsToDate(state.lastDailyDate || today);
-        }
+        // Do NOT auto-save unsubmitted practice; only submitted records appear in reports
         const savedDates = getSavedPracticeDates();
         const todayHasData = savedDates.includes(today);
 
@@ -3006,6 +3364,9 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
       if (els.studentNameChipLabel) {
         els.studentNameChipLabel.textContent = name || "नाम लिखें";
       }
+      if (els.studentNameChipLabelMobile) {
+        els.studentNameChipLabelMobile.textContent = name || "नाम लिखें";
+      }
       if (els.btnStudentNameChip) {
         if (name) {
           els.btnStudentNameChip.className = "inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-800 text-xs font-bold transition max-w-[125px] sm:max-w-[160px]";
@@ -3015,10 +3376,80 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
       }
     }
 
+    const PERMANENT_NAME_KEY = "hi_eng_student_name_permanent_v1";
+    const RECENT_STUDENTS_KEY = "hi_eng_recent_students_v1";
+
+    function savePermanentStudentName(name) {
+      const clean = String(name || "").trim();
+      if (!clean) return;
+      try {
+        localStorage.setItem(PERMANENT_NAME_KEY, clean);
+        const raw = localStorage.getItem(RECENT_STUDENTS_KEY);
+        const list = raw ? JSON.parse(raw) : [];
+        const filtered = (Array.isArray(list) ? list : []).filter(n => n.toLowerCase() !== clean.toLowerCase());
+        filtered.unshift(clean);
+        localStorage.setItem(RECENT_STUDENTS_KEY, JSON.stringify(filtered.slice(0, 8)));
+      } catch (e) {}
+    }
+
+    function loadPermanentStudentName() {
+      try {
+        return (localStorage.getItem(PERMANENT_NAME_KEY) || "").trim();
+      } catch (e) { return ""; }
+    }
+
+    function getRecentStudents() {
+      try {
+        const raw = localStorage.getItem(RECENT_STUDENTS_KEY);
+        const list = raw ? JSON.parse(raw) : [];
+        return Array.isArray(list) ? list : [];
+      } catch (e) { return []; }
+    }
+
+    function switchActiveStudent(newName) {
+      const entered = String(newName || "").trim();
+      if (!entered) return;
+      const prevName = (state.studentName || "").trim();
+      const isDifferentStudent = prevName && prevName.toLowerCase() !== entered.toLowerCase();
+
+      state.studentName = entered;
+      savePermanentStudentName(entered);
+
+      if (isDifferentStudent) {
+        // Start clean session for the new student so previous student's results don't mix!
+        state.results = {};
+        state.currentIndex = 0;
+        els.chatMessages.innerHTML = "";
+        renderStepper();
+        updateDock();
+        updateHeaderScore();
+        sendSentencePromptMessage(0, true);
+      }
+
+      saveProgress();
+      updateStudentNameUI();
+      closeStudentNameModal();
+      showToast(isDifferentStudent
+        ? `👤 विद्यार्थी बदलकर "${entered}" कर दिया गया! नया अभ्यास शुरू करें।`
+        : `नमस्ते ${entered}! आपका नाम स्थायी रूप से सेव हो गया है।`);
+    }
+
     function openStudentNameModal(allowDismiss = true) {
       els.welcomeStudentNameInput.value = state.studentName || "";
       if (allowDismiss) els.btnCloseNameModal.classList.remove("hidden");
       else els.btnCloseNameModal.classList.add("hidden");
+
+      const recents = getRecentStudents();
+      if (recents.length > 0 && els.recentStudentsBox && els.recentStudentsList) {
+        els.recentStudentsBox.classList.remove("hidden");
+        els.recentStudentsList.innerHTML = recents.map(n => {
+          const isCurrent = state.studentName && n.toLowerCase() === state.studentName.toLowerCase();
+          return `<button type="button" data-switch-student="${escapeHtml(n)}" class="px-2.5 py-1 rounded-full text-xs font-bold border transition ${isCurrent ? "bg-indigo-600 text-white border-indigo-600" : "bg-slate-50 hover:bg-indigo-50 text-slate-700 border-slate-300"}">👤 ${escapeHtml(n)}</button>`;
+        }).join("");
+      } else if (els.recentStudentsBox) {
+        els.recentStudentsBox.classList.add("hidden");
+      }
+
       els.studentNameModal.classList.remove("hidden");
       els.studentNameModal.classList.add("flex");
       if (window.lucide) lucide.createIcons({ nodes: [els.studentNameModal] });
@@ -3028,6 +3459,17 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
     function closeStudentNameModal() {
       els.studentNameModal.classList.add("hidden");
       els.studentNameModal.classList.remove("flex");
+    }
+
+    function openAboutModal() {
+      els.aboutModal.classList.remove("hidden");
+      els.aboutModal.classList.add("flex");
+      if (window.lucide) lucide.createIcons({ nodes: [els.aboutModal] });
+    }
+
+    function closeAboutModal() {
+      els.aboutModal.classList.add("hidden");
+      els.aboutModal.classList.remove("flex");
     }
 
     function openSettingsModal() {
@@ -3101,6 +3543,7 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
     function saveProgress() {
       try {
         savePermanentHistory();
+        if (state.studentName) savePermanentStudentName(state.studentName);
         localStorage.setItem("hi_eng_pron_progress_v3", JSON.stringify({
           packKey: state.packKey,
           currentIndex: state.currentIndex,
@@ -3129,7 +3572,7 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
         const permHist = permRaw ? JSON.parse(permRaw) : {};
         if (parsed) {
           state.geminiApiKey = parsed.geminiApiKey || DEFAULT_GEMINI_API_KEY;
-          state.studentName = parsed.studentName || "";
+          state.studentName = loadPermanentStudentName() || parsed.studentName || "";
           state.customTopic = parsed.customTopic || "";
           state.teacherSheetUrl = parsed.teacherSheetUrl || DEFAULT_TEACHER_SHEET_URL;
           state.lastDailyDate = parsed.lastDailyDate || "";
@@ -3143,6 +3586,7 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
           state.packKey = parsed.packKey || "today";
         } else {
           state.historyByDate = permHist || {};
+          state.studentName = loadPermanentStudentName() || "";
         }
       } catch (e) {}
     }
@@ -3184,6 +3628,7 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
 
     els.dayPackSelect.addEventListener("change", e => switchDayPack(e.target.value));
     els.btnNewDailySet.addEventListener("click", () => generateNewDailyTenSentences(false));
+    els.btnSubmitSession.addEventListener("click", submitCurrentPractice);
 
     els.btnPrevSentence.addEventListener("click", () => {
       if (state.currentIndex > 0) selectSentence(state.currentIndex - 1, true);
@@ -3201,6 +3646,12 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
     });
 
     document.addEventListener("click", e => {
+      const switchBtn = e.target.closest("[data-switch-student]");
+      if (switchBtn) {
+        switchActiveStudent(switchBtn.getAttribute("data-switch-student"));
+        return;
+      }
+
       const wordBtn = e.target.closest("[data-speak-word]");
       if (wordBtn) { speakEnglish(wordBtn.getAttribute("data-speak-word"), 0.72); return; }
 
@@ -3264,6 +3715,9 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
         else if (action === "next-sentence") selectSentence(state.currentIndex + 1, true);
         else if (action === "open-report") openReportModal();
         else if (action === "open-settings") openSettingsModal();
+        else if (action === "open-name-modal") openStudentNameModal(true);
+        else if (action === "open-about") openAboutModal();
+        else if (action === "submit-session") submitCurrentPractice();
         else if (action === "next-fresh-set") { closeReportModal(); generateNewDailyTenSentences(false); }
         else if (action === "apply-custom-report") {
           const fromEl = document.getElementById("reportFromDate");
@@ -3327,12 +3781,13 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
         els.welcomeStudentNameInput.focus();
         return;
       }
-      state.studentName = entered;
-      saveProgress();
-      updateStudentNameUI();
-      closeStudentNameModal();
-      showToast(`नमस्ते ${entered}! अब आपका अभ्यास आपके नाम से सेव होगा।`);
+      switchActiveStudent(entered);
     });
+
+    if (els.btnAboutApp) els.btnAboutApp.addEventListener("click", openAboutModal);
+    els.btnCloseAbout.addEventListener("click", closeAboutModal);
+    els.btnCloseAboutBottom.addEventListener("click", closeAboutModal);
+    els.aboutModal.addEventListener("click", e => { if (e.target === els.aboutModal) closeAboutModal(); });
 
     els.btnSettings.addEventListener("click", openSettingsModal);
     els.btnQuickSetupKey.addEventListener("click", openSettingsModal);
@@ -3429,8 +3884,8 @@ Return ONLY valid JSON (no markdown fences) in this exact format:
         state.sentences = savedToday.sentences;
         if (savedToday.round) state.todayRound = savedToday.round;
         // If the student already practiced 1 or more sentences in an earlier session today and reopens the app later (e.g. 11 AM / 12 PM), auto-load 10 brand-new different sentences!
-        if (Object.keys(state.results || {}).length > 0) {
-          archiveUnsavedResultsToDate(todayStr);
+        const hasSubmittedInThisSet = Object.values(state.results || {}).some(r => r && r.submitted);
+        if (hasSubmittedInThisSet) {
           els.dayPackSelect.value = "today";
           updateAiModeUI();
           updateStudentNameUI();
